@@ -81,7 +81,9 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [ ] Pairing is not verified end-to-end; invite implementation and rules need review/testing.
 - [ ] Chat, shared cloud memories, photo uploads, shared world, and shared pet are not implemented.
 - [ ] Games are not synchronized between two accounts.
-- [ ] Customizable 3D avatars, movement, and shared 3D world are planned only; no 3D scene has been built yet.
+- [x] First local 3D island prototype module and preview controls added on `mi-next-build` (avatar movement, basic actions, outfit/hair color selection).
+- [ ] Verify the 3D scene in a real Android browser, check performance and module loading, and fix any issues before exposing it in the preview site.
+- [ ] Add mature semi-realistic avatar details, richer customization, and second-partner presence with secure real-time synchronization.
 - [ ] Production deployment is not approved.
 
 Update status only after checking actual code and test results.
