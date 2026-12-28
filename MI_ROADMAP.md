@@ -43,11 +43,17 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [ ] Scores, history, replay.
 - [ ] Test reconnects, duplicate taps, and simultaneous actions.
 
-## Phase 5 — Shared world
+## Phase 5 — Shared world and avatars
 - [ ] Shared room/home customizable by both partners.
 - [ ] Furniture, decorations, colors, unlockable items.
 - [ ] Persist and synchronize room state.
-- [ ] Shared city/world view with streets, vehicles, homes, and places, within realistic scope and device performance.
+- [ ] Customizable 3D avatars for each partner: face, skin tone, hair, outfit, shoes, and accessories.
+- [ ] Avatar movement and interactions: walk, run, jump, sit, wave, dance, and friendly emotes.
+- [ ] Shared 3D starter island with a small home, garden, beach, and discoverable spots.
+- [ ] Both partners can see each other's avatar and movement in the same shared session.
+- [ ] Persist avatar appearance and world state securely for the paired accounts.
+- [ ] Mobile-first graphics quality settings, touch controls, loading optimization, and a graceful 2D/low-graphics fallback for devices that cannot run the 3D scene smoothly.
+- [ ] Expand the world gradually only after the starter island performs reliably on Android phones.
 - [ ] Visits, activities, and shared milestones.
 
 ## Phase 6 — Shared pet
@@ -75,6 +81,7 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [ ] Pairing is not verified end-to-end; invite implementation and rules need review/testing.
 - [ ] Chat, shared cloud memories, photo uploads, shared world, and shared pet are not implemented.
 - [ ] Games are not synchronized between two accounts.
+- [ ] Customizable 3D avatars, movement, and shared 3D world are planned only; no 3D scene has been built yet.
 - [ ] Production deployment is not approved.
 
 Update status only after checking actual code and test results.
