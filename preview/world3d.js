@@ -203,8 +203,15 @@ async function loadPartner(url, label, x, color) {
   } catch (error) {
     console.warn("MI character asset failed to load:", label, error);
     if (loadingLabel) {
-      loadingLabel.textContent = "تعذر تحميل إحدى الشخصيات؛ نعرض نموذجاً مؤقتاً. السبب: " + (error?.message || "خطأ في تحميل الملف");
-      loadingLabel.style.background = "rgba(120,35,55,.92)";
+      const reason = error?.message || error?.name || String(error);
+      loadingLabel.textContent = "تعذر تحميل " + label + " — " + reason + " — تم عرض نموذج مؤقت.";
+      loadingLabel.style.background = "rgba(120,35,55,.94)";
+      loadingLabel.style.position = "absolute";
+      loadingLabel.style.top = "8px";
+      loadingLabel.style.left = "8px";
+      loadingLabel.style.right = "8px";
+      loadingLabel.style.whiteSpace = "normal";
+      loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
     fallback.position.set(x, 0.31, 0);
@@ -276,7 +283,14 @@ export async function initMIWorld(element) {
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
       "MI partner two", 0.9, "#486b91"
     );
-    loadingLabel.remove();
+    if (avatars.some((avatar) => avatar.fallback)) {
+      loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
+      loadingLabel.style.background = "rgba(120,35,55,.94)";
+      loadingLabel.style.whiteSpace = "normal";
+      loadingLabel.style.lineHeight = "1.5";
+    } else {
+      loadingLabel.remove();
+    }
     return true;
   } catch (error) {
     console.error("MI world initialization failed", error);
