@@ -11,6 +11,7 @@ body{margin:0;background:#100d19;color:#fff8ff;font-family:system-ui,sans-serif}
 <div id="games" class="view card"><h3>🎮 عالم ألعاب MI</h3><p class="muted">ألعاب خفيفة لتستمتعا بها معاً. حالياً تعمل على الجهاز الذي فتح الصفحة؛ المزامنة بين الحسابين سنضيفها لاحقاً.</p>
 <div class="grid"><button class="tile" onclick="gameMode('questions')">💗<br>أسئلة الحبيبين</button><button class="tile" onclick="gameMode('truth')">🎭<br>صراحة أو تحدي</button><button class="tile" onclick="gameMode('choice')">⚖️<br>هذا أم ذاك؟</button><button class="tile" onclick="gameMode('quiz')">✨<br>اختبار التوافق</button></div>
 <div class="card"><h3 id="gameTitle">💗 أسئلة الحبيبين</h3><p id="gamePrompt" class="status">اختارا لعبة للبدء.</p><p id="gameHint" class="muted">لا توجد نقاط أو إجابات صحيحة؛ الأهم أن تستمتعا.</p><button onclick="nextGame()">التالي</button><button class="alt" onclick="gameMode('questions')">إعادة البداية</button></div></div></section></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import {initMIWorld,moveMIAvatar,customizeMIAvatar,actMIAvatar} from "./world3d.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
