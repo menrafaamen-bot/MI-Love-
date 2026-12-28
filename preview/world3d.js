@@ -169,7 +169,17 @@ function buildIsland() {
 
 async function loadPartner(url, label, x, color) {
   try {
-    const gltf = await loader.loadAsync(url);
+    let gltf;
+    try {
+      gltf = await loader.loadAsync(url);
+    } catch (firstError) {
+      // Retry through jsDelivr in case raw.githubusercontent.com is blocked or interrupted.
+      const mirrorUrl = url.replace(
+        "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/",
+        "https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@main/"
+      );
+      gltf = await loader.loadAsync(mirrorUrl);
+    }
     const root = gltf.scene;
     makeMaterialCopies(root);
     fitModel(root);
@@ -192,6 +202,10 @@ async function loadPartner(url, label, x, color) {
     return entry;
   } catch (error) {
     console.warn("MI character asset failed to load:", label, error);
+    if (loadingLabel) {
+      loadingLabel.textContent = "تعذر تحميل إحدى الشخصيات؛ نعرض نموذجاً مؤقتاً. السبب: " + (error?.message || "خطأ في تحميل الملف");
+      loadingLabel.style.background = "rgba(120,35,55,.92)";
+    }
     const fallback = makeFallback(color);
     fallback.position.set(x, 0.31, 0);
     scene.add(fallback);
