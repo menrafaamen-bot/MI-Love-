@@ -85,7 +85,9 @@ function playClip(entry, wanted, oneShot = false) {
   }
   entry.currentAction = action;
   if (oneShot) {
-    entry.mixer.addEventListener("finished", () => {
+    const onFinished = (event) => {
+      if (event.action !== action) return;
+      entry.mixer.removeEventListener("finished", onFinished);
       const idle = entry.clips.find((c) => /idle|standing/i.test(c.name));
       if (idle) {
         const next = entry.mixer.clipAction(idle);
@@ -93,7 +95,8 @@ function playClip(entry, wanted, oneShot = false) {
         action.fadeOut(0.15);
         entry.currentAction = next;
       }
-    }, { once: true });
+    };
+    entry.mixer.addEventListener("finished", onFinished);
   }
   return true;
 }
@@ -289,7 +292,7 @@ export function customizeMIAvatar(clothes, hair) {
 
 export function actMIAvatar(action) {
   if (!primaryAvatar?.root) return;
-  const names = { jump: "Jump", wave: "Wave", dance: "Dance", sit: "Sit" };
+  const names = { wave: "Wave", cheer: "Cheer", clap: "Clap", think: "Think", laugh: "Laugh", talk: "Talk" };
   const wanted = names[action];
   if (wanted && !playClip(primaryAvatar, wanted, true)) {
     // No fabricated animation: the imported character keeps its current idle pose if a clip is absent.
