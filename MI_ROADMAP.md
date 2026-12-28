@@ -84,6 +84,9 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [x] First local 3D island prototype module and preview controls added on `mi-next-build` (avatar movement, basic actions, outfit/hair color selection).
 - [ ] Verify the 3D scene in a real Android browser, check performance and module loading, and fix any issues before exposing it in the preview site.
 - [ ] Add mature semi-realistic avatar details, richer customization, and second-partner presence with secure real-time synchronization.
+- [x] Integrate two remotely hosted rigged Rocketbox GLB partner models into the development preview, with idle/action animation support and sequential loading; real Android browser testing is still pending.
+- [ ] Verify remote GLB CORS/loading, actual clip names, character scale/orientation, memory use, and performance on the user's Android phone.
+- [ ] Replace remote prototype model hosting with optimized, version-pinned MI assets and retain required Microsoft/Rocketbox attribution before release.
 - [ ] Production deployment is not approved.
 
 Update status only after checking actual code and test results.
