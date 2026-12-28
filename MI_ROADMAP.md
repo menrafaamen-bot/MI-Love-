@@ -71,6 +71,7 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [x] Firebase email/password sign-up and sign-in UI exists in development.
 - [x] Basic couple game modes and local prompts exist.
 - [x] Local-only memory journal exists.
+- [x] No-account preview mode added on `mi-next-build`; preview games run locally, preview memories are session-only, and pairing actions are blocked. Browser verification remains pending.
 - [ ] Pairing is not verified end-to-end; invite implementation and rules need review/testing.
 - [ ] Chat, shared cloud memories, photo uploads, shared world, and shared pet are not implemented.
 - [ ] Games are not synchronized between two accounts.
