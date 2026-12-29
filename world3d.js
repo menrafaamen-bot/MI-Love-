@@ -389,7 +389,80 @@ function buildIsland() {
   }
   const railMat=new THREE.MeshStandardMaterial({color:"#e7d8bc",roughness:0.8});
   for(const z of [-0.95,0.95]){const rail=new THREE.Mesh(new THREE.BoxGeometry(3,0.07,0.07),railMat);rail.position.set(0,0.92,z);deck.add(rail)}
+  // Private sea-view lounge: timber sunbeds, linen cushions and a low side table.
+  const loungeWood=new THREE.MeshStandardMaterial({color:"#806044",roughness:0.82});
+  const linen=new THREE.MeshStandardMaterial({color:"#eee4d1",roughness:0.95});
+  const pillow=new THREE.MeshStandardMaterial({color:"#b9c9c0",roughness:0.95});
+  for(const side of [-1,1]){
+    const bed=new THREE.Group();
+    const bx=side*0.92,bz=-0.12;
+    const base=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.12,1.72),loungeWood);
+    base.position.set(bx,0.28,bz);bed.add(base);
+    const mattress=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.09,1.62),linen);
+    mattress.position.set(bx,0.37,bz);bed.add(mattress);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.1,0.76),linen);
+    back.position.set(bx,0.56,bz-0.42);back.rotation.x=-0.34;bed.add(back);
+    for(const dx of [-0.29,0.29])for(const dz of [-0.68,0.68]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,0.3,8),loungeWood);
+      leg.position.set(bx+dx,0.13,bz+dz);bed.add(leg);
+    }
+    bed.position.y=0.02;deck.add(bed);
+  }
+  const sideTable=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.31,0.12,20),loungeWood);
+  sideTable.position.set(0,0.34,0.82);deck.add(sideTable);
+  const tableStem=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,0.34,10),loungeWood);
+  tableStem.position.set(0,0.16,0.82);deck.add(tableStem);
+  const ceramic=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.07,0.2,12),new THREE.MeshStandardMaterial({color:"#d7e0d8",roughness:0.45}));
+  ceramic.position.set(0,0.5,0.82);deck.add(ceramic);
   scene.add(deck);
+
+  // Coastal palms add a recognisable Mediterranean-island silhouette without crowding the villa.
+  const palmBark=new THREE.MeshStandardMaterial({color:"#806044",roughness:0.95});
+  const palmLeafMats=["#3e6748","#527a50","#78915d"].map(color=>new THREE.MeshStandardMaterial({color,roughness:0.9,side:THREE.DoubleSide}));
+  function palm(x,z,scale=1,seed=0){
+    const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.scale.setScalar(scale);
+    const bend=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,0,0),new THREE.Vector3(0.08,0.72,0),
+      new THREE.Vector3(-0.06,1.48,0.02),new THREE.Vector3(0.16,2.25,0.04)
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(bend,18,0.105,8,false),palmBark));
+    const crown=new THREE.Vector3(0.16,2.25,0.04);
+    for(let i=0;i<9;i++){
+      const a=(i/9)*Math.PI*2+seed;
+      const reach=1.25+(i%3)*0.13;
+      const end=new THREE.Vector3(crown.x+Math.cos(a)*reach,crown.y-0.5-(i%2)*0.12,crown.z+Math.sin(a)*reach);
+      const mid=new THREE.Vector3(crown.x+Math.cos(a)*reach*0.48,crown.y+0.28,crown.z+Math.sin(a)*reach*0.48);
+      const curve=new THREE.CatmullRomCurve3([crown.clone(),mid,end]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,14,0.035,5,false),palmLeafMats[i%3]));
+      for(let k=1;k<=7;k++){
+        const t=k/8;
+        const p=curve.getPoint(t);
+        const width=0.12*Math.sin(Math.PI*t);
+        const leaf=new THREE.Mesh(new THREE.ConeGeometry(width,0.38,5),palmLeafMats[(i+k)%3]);
+        leaf.position.copy(p);
+        leaf.rotation.set(Math.sin(a)*0.65,0,-Math.cos(a)*0.65);
+        leaf.scale.set(0.8,1,0.55);
+        g.add(leaf);
+      }
+    }
+    for(let i=0;i<3;i++){
+      const coconut=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshStandardMaterial({color:"#786044",roughness:1}));
+      const a=seed+i*2.1;coconut.position.set(crown.x+Math.cos(a)*0.22,crown.y-0.18,crown.z+Math.sin(a)*0.22);g.add(coconut);
+    }
+    scene.add(g);
+  }
+  palm(-5.85,-0.45,0.92,0.2);
+  palm(5.75,3.7,0.86,1.1);
+  palm(5.85,-1.15,0.82,2.2);
+  palm(-4.85,4.65,0.78,0.7);
+
+  // A small natural stone stair descends from the garden path towards the beach.
+  for(let i=0;i<5;i++){
+    const x=4.05+i*0.28,z=3.05+i*0.42;
+    const step=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.11,0.48),new THREE.MeshStandardMaterial({color:i%2?"#c8b89c":"#d8c9ae",roughness:1}));
+    step.position.set(x,heightAt(x,z)+0.07-i*0.035,z);
+    step.rotation.y=-0.35;step.castShadow=true;step.receiveShadow=true;scene.add(step);
+  }
 
   // Warm path lanterns, sun glow and distant soft clouds.
   const lanternMetal=new THREE.MeshStandardMaterial({color:"#4a5149",metalness:0.55,roughness:0.45});
