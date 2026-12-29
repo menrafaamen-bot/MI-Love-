@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 let scene, camera, renderer, host, resizeObserver, loadingLabel;
 let primaryAvatar = null;
+let proceduralIslandObjects = [];
 let avatars = [];
 let mixers = [];
 let initialized = false;
@@ -302,7 +303,75 @@ function buildIsland() {
   sunDisc.position.set(-15,13,-28);scene.add(sunDisc);
   const cloudMat=new THREE.MeshStandardMaterial({color:"#eef1ed",roughness:1});
   [[-13,10,-17],[7,12,-23],[17,9,-12]].forEach(([x,y,z],i)=>{const cloud=new THREE.Group();for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1+(j%2)*0.25,14,10),cloudMat);puff.position.set(j*0.95,Math.sin(j*1.7)*0.24,Math.cos(j)*0.25);puff.scale.y=0.52;cloud.add(puff)}cloud.position.set(x,y,z);cloud.scale.setScalar(0.8+i*0.12);scene.add(cloud)});
+  // Keep the original environment as a safe fallback until all replacement assets load.
+  proceduralIslandObjects = scene.children.filter((object) =>
+    object !== water && object !== terrain && !object.isLight
+  );
+
 }
+
+async function loadEnvironmentAssets() {
+  const sources = {
+    villa: "https://grab3d.com/dl/mediterranean-villa/mediterranean-villa.glb",
+    palm: "https://mint.gg/free-3d-models/download/palm-tree.glb",
+    olive: "https://mint.gg/free-3d-models/download/olive-tree.glb"
+  };
+  const load = (url) => loader.loadAsync(url);
+  try {
+    loadingLabel.textContent = "نجهّز الفيلا الساحلية والنباتات الطبيعية…";
+    const villaGltf = await load(sources.villa);
+    const palmGltf = await load(sources.palm);
+    const oliveGltf = await load(sources.olive);
+
+    const villa = villaGltf.scene;
+    villa.updateMatrixWorld(true);
+    let box = new THREE.Box3().setFromObject(villa);
+    let size = box.getSize(new THREE.Vector3());
+    const villaScale = 5.2 / Math.max(size.x, size.z);
+    villa.scale.setScalar(villaScale);
+    villa.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(villa);
+    villa.position.set(-2.65, -box.min.y + 0.02, -2.8);
+    villa.rotation.y = -0.12;
+    scene.add(villa);
+
+    const makePlacedCopy = (source, x, z, targetHeight, rotation = 0) => {
+      const model = source.clone(true);
+      model.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const dimensions = bounds.getSize(new THREE.Vector3());
+      const scale = targetHeight / Math.max(dimensions.y, 0.001);
+      model.scale.setScalar(scale);
+      model.updateMatrixWorld(true);
+      const grounded = new THREE.Box3().setFromObject(model);
+      model.position.set(x, -grounded.min.y + 0.01, z);
+      model.rotation.y = rotation;
+      scene.add(model);
+      return model;
+    };
+
+    makePlacedCopy(palmGltf.scene, 5.35, 2.7, 3.7, 0.3);
+    makePlacedCopy(palmGltf.scene, -5.3, 2.9, 3.35, 1.8);
+    makePlacedCopy(oliveGltf.scene, 4.55, -3.8, 3.15, 0.8);
+    makePlacedCopy(oliveGltf.scene, -4.9, -3.6, 2.8, 2.1);
+    makePlacedCopy(oliveGltf.scene, 4.45, 4.35, 2.65, 0.4);
+
+    // Replace the prototype house, primitive trees, bushes, path and decorative rocks.
+    proceduralIslandObjects.forEach((object) => { object.visible = false; });
+    loadingLabel.textContent = "اكتمل تحميل البيئة الجديدة";
+    loadingLabel.style.background = "rgba(24,75,65,.88)";
+    return true;
+  } catch (error) {
+    console.warn("MI environment assets failed to load; keeping safe fallback.", error);
+    loadingLabel.textContent = "تعذر تحميل بعض المجسمات الخارجية؛ أبقينا البيئة الاحتياطية. " +
+      (error?.message || error?.name || "خطأ تحميل");
+    loadingLabel.style.background = "rgba(120,35,55,.94)";
+    loadingLabel.style.whiteSpace = "normal";
+    loadingLabel.style.lineHeight = "1.5";
+    return false;
+  }
+}
+
 async function loadPartner(url, label, x, color) {
   try {
     let gltf;
@@ -419,6 +488,7 @@ export async function initMIWorld(element) {
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
       "MI partner two", 0.9, "#486b91"
     );
+    await loadEnvironmentAssets();
     if (avatars.some((avatar) => avatar.fallback)) {
       loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
       loadingLabel.style.background = "rgba(120,35,55,.94)";
