@@ -410,7 +410,7 @@ function buildIsland() {
 }
 
 async function loadRealVilla(){
-  const url="https://www.innerscene.com/api/library/mediterranean-white-villa-with-courtyard-and-pool-412b9433/download";
+  const url="https://grab3d.com/dl/luxury-beach-house/luxury-beach-house.glb";
   try{
     if(loadingLabel) loadingLabel.textContent="نحمّل الفيلا المتوسطية بتفاصيلها…";
     const gltf=await loader.loadAsync(url);
@@ -419,7 +419,7 @@ async function loadRealVilla(){
     const bounds=new THREE.Box3().setFromObject(root);
     const size=bounds.getSize(new THREE.Vector3());
     const center=bounds.getCenter(new THREE.Vector3());
-    const scale=10.2/Math.max(size.x,size.z);
+    const scale=7.2/Math.max(size.x,size.z);
     root.scale.setScalar(scale);
     root.position.set(-2.35-center.x*scale, -bounds.min.y*scale, -2.3-center.z*scale);
     root.traverse(node=>{
@@ -437,6 +437,31 @@ async function loadRealVilla(){
   }catch(error){
     console.warn("MI detailed villa asset unavailable; retaining local villa.",error);
     if(loadingLabel) loadingLabel.textContent="تعذر تحميل الفيلا الخارجية؛ نعرض النسخة المحلية.";
+    return false;
+  }
+}
+
+async function loadTropicalIslet(){
+  const url="https://grab3d.com/dl/tropical-island/tropical-island.glb";
+  try{
+    const gltf=await loader.loadAsync(url);
+    const root=gltf.scene;
+    root.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(root);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    const scale=0.72;
+    root.scale.setScalar(scale);
+    root.position.set(9.0-center.x*scale,-0.52-bounds.min.y*scale,-5.5-center.z*scale);
+    root.traverse(node=>{
+      if(!node.isMesh)return;
+      node.castShadow=true;
+      node.receiveShadow=true;
+    });
+    scene.add(root);
+    return true;
+  }catch(error){
+    console.warn("MI optional tropical islet unavailable; main island remains active.",error);
     return false;
   }
 }
@@ -553,6 +578,7 @@ export async function initMIWorld(element) {
 
     // Load the detailed villa first, then the two characters one at a time.
     await loadRealVilla();
+    await loadTropicalIslet();
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
