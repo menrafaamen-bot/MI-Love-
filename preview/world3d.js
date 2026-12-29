@@ -243,25 +243,54 @@ function buildIsland() {
   }
   [[-5,-3.4,1,1],[-5.2,0.6,0.88,2],[-4,4.1,1.08,3],[1,-5.2,0.88,2],[4.8,-4,1.05,4],[5,0.5,0.92,1],[4.2,4.4,0.86,3],[-1,5.1,0.92,2]].forEach(p=>broadleaf(...p));
 
-  const palmMat=new THREE.MeshStandardMaterial({color:"#557b55",side:THREE.DoubleSide,roughness:0.9});
+  // Natural palm fronds built as tapered curved leaf blades, not oversized cones.
+  const palmMat=new THREE.MeshStandardMaterial({color:"#557b55",side:THREE.DoubleSide,roughness:0.92});
   function palm(x,z,s=1){
     const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.scale.setScalar(s);
-    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.13,2.9,9),trunkMat);stem.position.y=1.42;stem.rotation.z=-0.08;group.add(stem);
-    for(let i=0;i<9;i++){const a=i*Math.PI*2/9,leaf=new THREE.Mesh(new THREE.ConeGeometry(0.17,1.75,5),palmMat);leaf.position.set(Math.cos(a)*0.62,2.78+Math.sin(i*2)*0.1,Math.sin(a)*0.62);leaf.rotation.z=Math.cos(a)*1;leaf.rotation.x=Math.sin(a);leaf.scale.set(1,1,0.55);group.add(leaf)}
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.12,2.55,10),trunkMat);
+    stem.position.y=1.25;stem.rotation.z=-0.07;group.add(stem);
+    for(let i=0;i<11;i++){
+      const a=i*Math.PI*2/11, len=1.65+(i%3)*0.12;
+      const points=[];
+      for(let k=0;k<=8;k++){
+        const t=k/8, radial=0.12+len*t, drop=0.18+0.52*t*t;
+        points.push(new THREE.Vector3(Math.cos(a)*radial,2.48-drop,Math.sin(a)*radial));
+      }
+      const curve=new THREE.CatmullRomCurve3(points);
+      const verts=[],faces=[];
+      for(let k=0;k<=8;k++){
+        const t=k/8,p=curve.getPoint(t),w=0.13*Math.sin(Math.PI*t)*(1-0.35*t);
+        const side=new THREE.Vector3(-Math.sin(a),0,Math.cos(a)).multiplyScalar(w);
+        verts.push(p.x+side.x,p.y+side.y,p.z+side.z,p.x-side.x,p.y-side.y,p.z-side.z);
+        if(k<8){const q=k*2;faces.push(q,q+1,q+2,q+1,q+3,q+2)}
+      }
+      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));g.setIndex(faces);g.computeVertexNormals();
+      const frond=new THREE.Mesh(g,palmMat);group.add(frond);
+    }
     scene.add(group);
   }
-  palm(5.7,2.8,0.85);palm(-5.6,2.8,0.78);palm(2.8,5.25,0.72);
+  palm(5.7,2.8,0.78);palm(-5.6,2.8,0.72);palm(2.8,5.25,0.66);
 
   const shrubMat=new THREE.MeshStandardMaterial({color:"#496b4d",roughness:1});
   for(let i=0;i<36;i++){const a=i*2.399,r=3.7+(i%5)*0.42,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x+2.6,z+2.4)<2.4)continue;const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(0.25+(i%3)*0.07,1),shrubMat);shrub.position.set(x,heightAt(x,z)+0.18,z);shrub.scale.set(1.25,0.8,1);scene.add(shrub)}
-  const curve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.7,heightAt(-1.7,-1.7)+0.08,-1.7),
-    new THREE.Vector3(-0.7,heightAt(-0.7,-0.7)+0.08,-0.7),
-    new THREE.Vector3(0.6,heightAt(0.6,0.5)+0.08,0.5),
-    new THREE.Vector3(1.8,heightAt(1.8,1.7)+0.08,1.7),
-    new THREE.Vector3(2.7,heightAt(2.7,2.8)+0.08,2.8)
-  ]);
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,60,0.28,10,false),new THREE.MeshStandardMaterial({color:"#b9a17c",roughness:1})));
+  // Low, gently winding sandy footpath that follows the terrain surface.
+  const pathPoints=[
+    [-1.55,-1.45],[-0.95,-0.75],[-0.15,0.0],[0.65,0.75],[1.45,1.55],[2.35,2.55]
+  ];
+  const pathVerts=[],pathIndices=[];
+  for(let i=0;i<pathPoints.length;i++){
+    const [x,z]=pathPoints[i],prev=pathPoints[Math.max(0,i-1)],next=pathPoints[Math.min(pathPoints.length-1,i+1)];
+    const dx=next[0]-prev[0],dz=next[1]-prev[1],len=Math.hypot(dx,dz)||1;
+    const nx=-dz/len,nz=dx/len,w=0.42;
+    for(const side of [-1,1]){
+      const px=x+nx*w*side,pz=z+nz*w*side;
+      pathVerts.push(px,heightAt(px,pz)+0.035,pz);
+    }
+    if(i<pathPoints.length-1){const a=i*2;pathIndices.push(a,a+1,a+2,a+1,a+3,a+2)}
+  }
+  const pathGeo=new THREE.BufferGeometry();
+  pathGeo.setAttribute("position",new THREE.Float32BufferAttribute(pathVerts,3));pathGeo.setIndex(pathIndices);pathGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(pathGeo,new THREE.MeshStandardMaterial({color:"#b9a17c",roughness:1,side:THREE.DoubleSide})));
 
   const deckMat=new THREE.MeshStandardMaterial({color:"#76563e",roughness:0.88});
   const deck=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.16,1.2),deckMat);deck.position.set(2.6,heightAt(2.6,4.1)+0.1,4.1);scene.add(deck);
