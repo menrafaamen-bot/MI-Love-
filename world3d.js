@@ -233,6 +233,32 @@ function buildIsland() {
   sandTex.repeat.set(3,3);sandTex.colorSpace=THREE.SRGBColorSpace;
   sandMat.map=sandTex;sandMat.needsUpdate=true;
 
+  // Fine-scale landscape detail: natural grass tufts, beach pebbles and shoreline foam.
+  const grassBladeGeo=new THREE.ConeGeometry(0.055,0.42,5);
+  grassBladeGeo.translate(0,0.21,0);
+  const grassBladeMat=new THREE.MeshStandardMaterial({color:"#71895b",roughness:1});
+  const grassInstances=new THREE.InstancedMesh(grassBladeGeo,grassBladeMat,520);
+  const dummy=new THREE.Object3D();let grassCount=0;
+  for(let i=0;i<520;i++){
+    const x=(rand()-0.5)*12.4,z=(rand()-0.5)*10.8;
+    const r=Math.sqrt((x/7.8)**2+(z/6.9)**2);
+    if(r>0.78||Math.hypot(x+2.35,z+2.3)<3.0||Math.abs(x)<1.0&&z>0.3&&z<3.6)continue;
+    dummy.position.set(x,heightAt(x,z)+0.015,z);
+    dummy.rotation.set((rand()-0.5)*0.28,rand()*Math.PI*2,(rand()-0.5)*0.5);
+    const sc=0.55+rand()*0.8;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+    grassInstances.setMatrixAt(grassCount++,dummy.matrix);
+  }
+  grassInstances.count=grassCount;scene.add(grassInstances);
+  const pebbleMats=["#c9b99b","#a99d89","#d8c9ad"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  for(let i=0;i<90;i++){
+    const a=rand()*Math.PI*2,r=6.3+rand()*1.0,x=Math.cos(a)*r,z=Math.sin(a)*r*0.88;
+    const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(0.11+rand()*0.13,0),pebbleMats[i%3]);
+    pebble.position.set(x,-0.12+rand()*0.12,z);pebble.scale.y=0.55;pebble.rotation.y=rand()*Math.PI;scene.add(pebble);
+  }
+  const foamMat=new THREE.MeshBasicMaterial({color:"#d9f0e8",transparent:true,opacity:0.32,side:THREE.DoubleSide});
+  const foam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
+  foam.rotation.x=Math.PI/2;foam.scale.set(1,0.88,1);foam.position.y=-0.39;scene.add(foam);
+
   // Main villa: layered Mediterranean plaster, stone base, timber pergola and arched openings.
   const villa=new THREE.Group();
   const plaster=new THREE.MeshStandardMaterial({color:"#eee7d8",roughness:0.88});
@@ -394,7 +420,7 @@ async function loadPartner(url, label, x, color) {
     makeMaterialCopies(root);
     fitModel(root);
     // Keep both partners in the open foreground, clear of the villa and pergola.
-    root.position.set(x, heightAt(x, 4.55) + 0.08, 4.55);
+    root.position.set(x * 1.18, heightAt(x * 1.18, 5.05) + 0.08, 5.05);
     root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
@@ -425,7 +451,7 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x, heightAt(x, 4.55) + 0.08, 4.55);
+    fallback.position.set(x * 1.18, heightAt(x * 1.18, 5.05) + 0.08, 5.05);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
@@ -440,11 +466,15 @@ export async function initMIWorld(element) {
   try {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100);
-    camera.position.set(5, 5.1, 9.5);
+    camera.position.set(7.4, 7.2, 12.8);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.shadowMap.enabled = false;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     host.replaceChildren(renderer.domElement);
 
     loadingLabel = document.createElement("div");
@@ -465,7 +495,7 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
-      camera.lookAt(0, 0.95, 0);
+      camera.lookAt(0, 1.25, 0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
     };
