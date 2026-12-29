@@ -1,0 +1,26 @@
+name: MI development branch checks
+
+on:
+  push:
+    branches:
+      - mi-next-build
+  pull_request:
+    branches:
+      - mi-next-build
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Check MI JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check 3D world module syntax
+        run: node --check world3d.js
