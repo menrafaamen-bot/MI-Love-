@@ -1184,9 +1184,9 @@ export async function initMIWorld(element) {
       }
       if(primaryAvatar?.root && !isSeated && !isBoating && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
         const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
-        const speed=runHeld?4.0:2.15;
-        const dx=smoothedMove.x/mag*speed*delta;
-        const dz=smoothedMove.z/mag*speed*delta;
+        const speed=runHeld?4.8:2.75;
+        const dx=(smoothedMove.x*Math.cos(cameraYaw)+smoothedMove.z*Math.sin(cameraYaw))/mag*speed*delta;
+        const dz=(smoothedMove.z*Math.cos(cameraYaw)-smoothedMove.x*Math.sin(cameraYaw))/mag*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
         const islandOK=insideVilla?(Math.abs(nx)<4.45&&Math.abs(nz)<3.95):( (nx/WORLD_SCALE/7.25)**2+(nz/WORLD_SCALE/6.25)**2<0.79 );
         let blocked=false;
