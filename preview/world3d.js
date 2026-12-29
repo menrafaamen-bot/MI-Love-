@@ -454,7 +454,7 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x * 1.18, heightAt(x * 1.18, 5.05) + 0.08, 5.05);
+    fallback.position.set(x * 1.18, terrainHeightAt(x * 1.18, 5.05) + 0.08, 5.05);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
