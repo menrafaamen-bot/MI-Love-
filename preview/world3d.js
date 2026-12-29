@@ -150,149 +150,129 @@ function addFlower(x, z, color) {
 }
 
 function buildIsland() {
-  scene.background = new THREE.Color("#b8d8e2");
-  scene.fog = new THREE.Fog("#b8d8e2", 23, 58);
-  scene.add(new THREE.HemisphereLight(0xeaf7ff, 0x71836a, 1.65));
-  const sun = new THREE.DirectionalLight(0xffedcf, 2.25);
-  sun.position.set(-7, 12, 8);
-  scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xc4e5ff, 0.55);
-  fill.position.set(8, 5, -6);
-  scene.add(fill);
+  scene.background = new THREE.Color("#9ebdca");
+  scene.fog = new THREE.FogExp2("#b4cbd0", 0.012);
+  scene.add(new THREE.HemisphereLight(0xe7f4f5, 0x655b4b, 1.25));
+  const sun = new THREE.DirectionalLight(0xffe2bd, 2.0);
+  sun.position.set(-9, 15, 8); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xb8d6e4, 0.42);
+  fill.position.set(8, 7, -10); scene.add(fill);
 
-  const seaMat = new THREE.MeshStandardMaterial({ color: "#3e91aa", roughness: 0.24, metalness: 0.08 });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 1, 1), seaMat);
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.y = -0.48;
-  scene.add(sea);
+  const waterMat = new THREE.MeshStandardMaterial({color:"#367f91",roughness:0.2,metalness:0.12});
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(180,180),waterMat);
+  water.rotation.x=-Math.PI/2; water.position.y=-0.42; scene.add(water);
 
-  // Softly irregular island top instead of a flat green cylinder.
-  const positions = [], colors = [], indices = [];
-  const rings = 12, segments = 96, radius = 7.05;
-  for (let ring = 0; ring <= rings; ring++) {
-    const t = ring / rings;
-    for (let i = 0; i <= segments; i++) {
-      const a = i / segments * Math.PI * 2;
-      const wobble = 1 + 0.018 * Math.sin(a * 5) + 0.012 * Math.cos(a * 9);
-      const r = radius * t * wobble;
-      const edgeLift = Math.pow(t, 5) * (0.05 + 0.035 * Math.sin(a * 4));
-      const y = 0.02 + edgeLift + 0.018 * Math.sin(a * 3 + t * 5) * t;
-      positions.push(Math.cos(a) * r, y, Math.sin(a) * r);
-      const shade = 0.91 + 0.06 * Math.sin(a * 4 + t * 7);
-      colors.push(0.34 * shade, 0.56 * shade, 0.31 * shade);
+  const terrainSize=15.2, segments=150, positions=[], colors=[], indices=[];
+  const grass=new THREE.Color("#526e4b"), sunGrass=new THREE.Color("#71845a");
+  const sand=new THREE.Color("#c9b28b"), stone=new THREE.Color("#77766b");
+  const hashNoise=(x,z)=>{const v=Math.sin(x*127.1+z*311.7)*43758.5453;return (v-Math.floor(v))*2-1};
+  const noise=(x,z)=>{
+    const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+    const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
+    const a=hashNoise(ix,iz),b=hashNoise(ix+1,iz),c=hashNoise(ix,iz+1),d=hashNoise(ix+1,iz+1);
+    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u),THREE.MathUtils.lerp(c,d,u),v);
+  };
+  const heightAt=(x,z)=>{
+    const radial=Math.sqrt((x/7.2)**2+(z/6.65)**2);
+    const edge=1-THREE.MathUtils.smoothstep(radial,0.79,1.08);
+    const rolling=noise(x*0.42,z*0.42)*0.38+Math.sin(x*0.48+z*0.18)*0.13+Math.cos(z*0.51-x*0.12)*0.11;
+    const hillA=1.15*Math.exp(-(((x+2.9)**2)/7+((z+2.8)**2)/8));
+    const hillB=0.72*Math.exp(-(((x-3.4)**2)/9+((z-1.9)**2)/7));
+    return -0.12+edge*(0.2+rolling+hillA+hillB);
+  };
+  const color=new THREE.Color();
+  for(let iz=0;iz<=segments;iz++){
+    const z=(iz/segments-0.5)*terrainSize;
+    for(let ix=0;ix<=segments;ix++){
+      const x=(ix/segments-0.5)*terrainSize;
+      const radial=Math.sqrt((x/7.2)**2+(z/6.65)**2),y=heightAt(x,z)+noise(x*0.7,z*0.7)*0.025;
+      positions.push(x,y,z);
+      if(radial>0.88||y<0.05) color.copy(sand);
+      else if(y>0.82) color.copy(stone).lerp(grass,0.22);
+      else color.copy(grass).lerp(sunGrass,0.25+0.18*noise(x*1.2,z*1.2));
+      color.multiplyScalar(0.94+0.06*noise(x*2.4,z*2.4));
+      colors.push(color.r,color.g,color.b);
+      if(ix<segments&&iz<segments){const a=iz*(segments+1)+ix,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}
     }
   }
-  for (let ring = 0; ring < rings; ring++) {
-    for (let i = 0; i < segments; i++) {
-      const a = ring * (segments + 1) + i;
-      const b = a + segments + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
-    }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.96}));
+  terrain.receiveShadow=true;scene.add(terrain);
+
+  const rockMat=new THREE.MeshStandardMaterial({color:"#77766c",roughness:1});
+  const darkRock=new THREE.MeshStandardMaterial({color:"#565e5a",roughness:1});
+  [[-5.9,-1.4,0.1,1.1,0.65],[-5.4,1.8,0.05,0.9,0.55],[5.6,-2.3,0.02,1.2,0.7],[5.9,1.4,0.02,0.95,0.6],[-1,6,-0.04,1.4,0.55],[2,-5.8,0,1.1,0.5]].forEach(([x,z,y,sx,sy],i)=>{
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),i%2?darkRock:rockMat);
+    rock.position.set(x,y,z);rock.scale.set(sx,sy,0.72);rock.rotation.set(0.1*i,0.7*i,0.08*i);scene.add(rock);
+  });
+
+  const villa=new THREE.Group();
+  const plaster=new THREE.MeshStandardMaterial({color:"#e5dfd2",roughness:0.9});
+  const trim=new THREE.MeshStandardMaterial({color:"#f6f0e4",roughness:0.78});
+  const timber=new THREE.MeshStandardMaterial({color:"#644b3a",roughness:0.82});
+  const roofMat=new THREE.MeshStandardMaterial({color:"#454b4b",roughness:0.88});
+  const glass=new THREE.MeshPhysicalMaterial({color:"#91b9c0",roughness:0.16,metalness:0.18,transparent:true,opacity:0.82});
+  const warmGlass=new THREE.MeshStandardMaterial({color:"#d6a96d",emissive:"#4c2e17",emissiveIntensity:0.28});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.05,2.55),plaster);body.position.y=1.14;villa.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(3.55,0.18,2.9),roofMat);roof.position.y=2.23;villa.add(roof);
+  const eave=new THREE.Mesh(new THREE.BoxGeometry(3.7,0.1,3.02),timber);eave.position.y=2.12;villa.add(eave);
+  const porch=new THREE.Mesh(new THREE.BoxGeometry(3.5,0.13,1.2),timber);porch.position.set(0,0.18,1.82);villa.add(porch);
+  for(const x of [-1.45,-0.5,0.5,1.45]){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(0.075,1.85,0.075),trim);post.position.set(x,1.06,2.32);villa.add(post);
   }
-  const terrainGeometry = new THREE.BufferGeometry();
-  terrainGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  terrainGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  terrainGeometry.setIndex(indices);
-  terrainGeometry.computeVertexNormals();
-  const terrain = new THREE.Mesh(terrainGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-  scene.add(terrain);
+  const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(2.75,1.28,0.045),glass);frontGlass.position.set(0,1.34,1.292);villa.add(frontGlass);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(0.62,1.55,0.09),timber);door.position.set(0,0.96,1.34);villa.add(door);
+  const doorGlass=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.9,0.025),warmGlass);doorGlass.position.set(0,1.16,1.4);villa.add(doorGlass);
+  for(const x of [-1,1]){const mullion=new THREE.Mesh(new THREE.BoxGeometry(0.045,1.22,0.07),trim);mullion.position.set(x,1.34,1.34);villa.add(mullion)}
+  const chimney=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.82,0.42),plaster);chimney.position.set(1.12,2.45,-0.65);villa.add(chimney);
+  const stepMat=new THREE.MeshStandardMaterial({color:"#aaa69b",roughness:1});
+  for(let i=0;i<3;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.12,0.32),stepMat);step.position.set(0,0.08+i*0.12,2.7+i*0.25);villa.add(step)}
+  villa.position.set(-2.6,heightAt(-2.6,-2.4)+0.03,-2.4);villa.rotation.y=-0.18;scene.add(villa);
 
-  const islandBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(6.95, 7.2, 0.78, 96, 1),
-    new THREE.MeshStandardMaterial({ color: "#776b52", roughness: 1 })
-  );
-  islandBase.position.y = -0.34;
-  scene.add(islandBase);
-  const beach = new THREE.Mesh(
-    new THREE.RingGeometry(6.35, 7.02, 96),
-    new THREE.MeshStandardMaterial({ color: "#dfc99b", roughness: 1, side: THREE.DoubleSide })
-  );
-  beach.rotation.x = -Math.PI / 2;
-  beach.position.y = 0.035;
-  scene.add(beach);
-
-  // House with warm plaster, timber trim, a porch and roof details.
-  const house = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({ color: "#e8ddca", roughness: 0.96 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: "#f4ead8", roughness: 0.9 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: "#74503d", roughness: 0.9 });
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.65, 1.95), wallMat);
-  walls.position.y = 0.94;
-  house.add(walls);
-  const roofMat = new THREE.MeshStandardMaterial({ color: "#8b5550", roughness: 0.88 });
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.82, 0.98, 4), roofMat);
-  roof.position.y = 2.22;
-  roof.rotation.y = Math.PI / 4;
-  house.add(roof);
-  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.86, 0.34), new THREE.MeshStandardMaterial({ color: "#a66c5e", roughness: 1 }));
-  chimney.position.set(0.62, 2.28, -0.38);
-  house.add(chimney);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.9, 0.08), woodMat);
-  door.position.set(0, 0.53, 1.01);
-  house.add(door);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshStandardMaterial({ color: "#d5b16d", metalness: 0.65, roughness: 0.3 }));
-  knob.position.set(0.15, 0.52, 1.07);
-  house.add(knob);
-  for (const x of [-0.72, 0.72]) {
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.6, 0.09), trimMat);
-    frame.position.set(x, 1.12, 1.015);
-    house.add(frame);
-    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.035), new THREE.MeshStandardMaterial({ color: "#8ec8d5", roughness: 0.18, metalness: 0.12, emissive: "#18333a" }));
-    pane.position.set(x, 1.12, 1.07);
-    house.add(pane);
-    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.04), trimMat);
-    cross.position.set(x, 1.12, 1.1);
-    house.add(cross);
+  const trunkMat=new THREE.MeshStandardMaterial({color:"#594536",roughness:1});
+  const leafMats=["#355b43","#466e4d","#5d8056","#718b5d"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.92}));
+  function broadleaf(x,z,s=1,seed=0){
+    const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.scale.setScalar(s);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.22,2.5,10),trunkMat);trunk.position.y=1.2;group.add(trunk);
+    for(let b=0;b<4;b++){const a=b*Math.PI/2+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.075,0.95,7),trunkMat);branch.position.set(Math.cos(a)*0.35,1.85,Math.sin(a)*0.35);branch.rotation.z=Math.cos(a)*-0.65;branch.rotation.x=Math.sin(a)*0.65;group.add(branch)}
+    for(let j=0;j<15;j++){const a=j*2.399+seed,r=0.25+(j%4)*0.13,leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42+(j%3)*0.08,1),leafMats[(j+seed)%leafMats.length|0]);leaf.position.set(Math.cos(a)*r,2.15+(j%5)*0.22,Math.sin(a)*r);leaf.scale.set(1.15,0.72,0.95);group.add(leaf)}
+    scene.add(group);
   }
-  const step = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.42), new THREE.MeshStandardMaterial({ color: "#c4b39b", roughness: 1 }));
-  step.position.set(0, 0.12, 1.18);
-  house.add(step);
-  const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.65), woodMat);
-  porchRoof.position.set(0, 1.5, 1.24);
-  house.add(porchRoof);
-  for (const x of [-0.55, 0.55]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.95, 8), trimMat);
-    post.position.set(x, 0.98, 1.48);
-    house.add(post);
+  [[-5,-3.4,1,1],[-5.2,0.6,0.88,2],[-4,4.1,1.08,3],[1,-5.2,0.88,2],[4.8,-4,1.05,4],[5,0.5,0.92,1],[4.2,4.4,0.86,3],[-1,5.1,0.92,2]].forEach(p=>broadleaf(...p));
+
+  const palmMat=new THREE.MeshStandardMaterial({color:"#557b55",side:THREE.DoubleSide,roughness:0.9});
+  function palm(x,z,s=1){
+    const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.scale.setScalar(s);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.13,2.9,9),trunkMat);stem.position.y=1.42;stem.rotation.z=-0.08;group.add(stem);
+    for(let i=0;i<9;i++){const a=i*Math.PI*2/9,leaf=new THREE.Mesh(new THREE.ConeGeometry(0.17,1.75,5),palmMat);leaf.position.set(Math.cos(a)*0.62,2.78+Math.sin(i*2)*0.1,Math.sin(a)*0.62);leaf.rotation.z=Math.cos(a)*1;leaf.rotation.x=Math.sin(a);leaf.scale.set(1,1,0.55);group.add(leaf)}
+    scene.add(group);
   }
-  house.position.set(-2.2, 0.08, -2.25);
-  scene.add(house);
+  palm(5.7,2.8,0.85);palm(-5.6,2.8,0.78);palm(2.8,5.25,0.72);
 
-  const treeData = [
-    [-4.8,-2.9,"#477d57",1.05],[-5.2,0.1,"#568b61",0.9],[-3.9,3.5,"#477b55",1.08],
-    [-1.2,-5.1,"#568a5e",0.88],[1.8,-4.9,"#477b56",1.02],[4.8,-3.2,"#56885c",1.12],
-    [5.1,0.4,"#477b56",1.02],[4.2,4.4,"#56865b",0.9],[-2.8,4.8,"#477b56",0.92]
-  ];
-  treeData.forEach((item, i) => addTree(item[0], item[1], item[2], item[3], i));
-  [[-4.2,-1.5],[-3.2,3.1],[3.5,-2.2],[4.2,2.6],[1.8,4.8]].forEach((p,i) => addBush(p[0],p[1],0.8+(i%2)*0.2));
-
-  // Curved sandy footpath leading from the house to the garden.
-  const pathCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.3,0.055,-1.1),
-    new THREE.Vector3(-0.7,0.055,-0.45),
-    new THREE.Vector3(0.25,0.055,0.25),
-    new THREE.Vector3(1.0,0.055,1.35),
-    new THREE.Vector3(1.7,0.055,2.55)
+  const shrubMat=new THREE.MeshStandardMaterial({color:"#496b4d",roughness:1});
+  for(let i=0;i<36;i++){const a=i*2.399,r=3.7+(i%5)*0.42,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x+2.6,z+2.4)<2.4)continue;const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(0.25+(i%3)*0.07,1),shrubMat);shrub.position.set(x,heightAt(x,z)+0.18,z);shrub.scale.set(1.25,0.8,1);scene.add(shrub)}
+  const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.7,heightAt(-1.7,-1.7)+0.08,-1.7),
+    new THREE.Vector3(-0.7,heightAt(-0.7,-0.7)+0.08,-0.7),
+    new THREE.Vector3(0.6,heightAt(0.6,0.5)+0.08,0.5),
+    new THREE.Vector3(1.8,heightAt(1.8,1.7)+0.08,1.7),
+    new THREE.Vector3(2.7,heightAt(2.7,2.8)+0.08,2.8)
   ]);
-  const path = new THREE.Mesh(
-    new THREE.TubeGeometry(pathCurve, 48, 0.34, 8, false),
-    new THREE.MeshStandardMaterial({ color: "#c9ae80", roughness: 1 })
-  );
-  scene.add(path);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,60,0.28,10,false),new THREE.MeshStandardMaterial({color:"#b9a17c",roughness:1})));
 
-  for (const [x,z,color] of [[-3.7,0.8,"#e8c1cc"],[-3.4,1.15,"#f0d58a"],[3.3,-0.7,"#e8c1cc"],[2.8,3.1,"#f0d58a"],[-1.5,4.1,"#d9c3e8"],[0.8,4.4,"#e8c1cc"]]) addFlower(x,z,color);
+  const deckMat=new THREE.MeshStandardMaterial({color:"#76563e",roughness:0.88});
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.16,1.2),deckMat);deck.position.set(2.6,heightAt(2.6,4.1)+0.1,4.1);scene.add(deck);
+  for(const x of [1.55,3.65])for(const z of [3.65,4.55]){const post=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,0.9,8),deckMat);post.position.set(x,deck.position.y-0.35,z);scene.add(post)}
+  const lampMat=new THREE.MeshStandardMaterial({color:"#e5b978",emissive:"#a86b2d",emissiveIntensity:0.5});
+  for(const x of [-3.8,0.1,3.4]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,10),lampMat);lamp.position.set(x,heightAt(x,1.8)+1.05,1.8);scene.add(lamp)}
 
-  // Small wooden lookout deck near the water.
-  const dock = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.82), woodMat);
-  dock.position.set(2.65, 0.02, 4.15);
-  scene.add(dock);
-  for (const x of [1.95,3.35]) {
-    for (const z of [3.85,4.45]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.06,0.7,8),woodMat);
-      post.position.set(x,-0.22,z);
-      scene.add(post);
-    }
-  }
+  const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(1.05,24,18),new THREE.MeshBasicMaterial({color:"#f6d9ad"}));
+  sunDisc.position.set(-15,13,-28);scene.add(sunDisc);
+  const cloudMat=new THREE.MeshStandardMaterial({color:"#eef1ed",roughness:1});
+  [[-13,10,-17],[7,12,-23],[17,9,-12]].forEach(([x,y,z],i)=>{const cloud=new THREE.Group();for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1+(j%2)*0.25,14,10),cloudMat);puff.position.set(j*0.95,Math.sin(j*1.7)*0.24,Math.cos(j)*0.25);puff.scale.y=0.52;cloud.add(puff)}cloud.position.set(x,y,z);cloud.scale.setScalar(0.8+i*0.12);scene.add(cloud)});
 }
 async function loadPartner(url, label, x, color) {
   try {
