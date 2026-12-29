@@ -372,7 +372,7 @@ async function loadEnvironmentAssets() {
       console.warn("MI asset failed:",tasks[index].name,outcome.reason);
     }
   });
-  if(loaded.length>0){
+  if(loaded.includes("الفيلا المتوسطية")){
     proceduralIslandObjects.forEach(object=>{object.visible=false;});
   }
   if(failed.length){
