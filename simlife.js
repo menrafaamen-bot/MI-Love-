@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 let host, scene, camera, renderer, raf, observer, ready=false;
-let sim, selected="mano", target=null, moving=false, yaw=0, zoom=10;
+let sim, selected="mano", target=null, moving=false, waypoints=[], yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[];
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
@@ -73,8 +73,19 @@ function makeAvatar(){
  root.position.set(0,0,2.2);sim=root;
 }
 function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(dir.x*zoom,zoom*.95,dir.z*zoom);camera.zoom=10/zoom;camera.lookAt(0,.45,0);camera.updateProjectionMatrix();}
-function walkTo(p){const desired=p.clone();desired.y=0;const blocked=obstacles.some(o=>Math.hypot(desired.x-o.x,desired.z-o.z)<o.r);if(blocked){let best=null;for(const a of [0,.55,-.55,1,-1,1.55,-1.55]){const q=desired.clone().add(new THREE.Vector3(Math.cos(a)*.9,0,Math.sin(a)*.9));if(!obstacles.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r)){best=q;break;}}if(best)desired.copy(best);}
- target=desired;moving=true;
+function walkTo(p){
+ const step=.35,minX=-5.25,minZ=-4.25,nx=31,nz=25;
+ const toCell=v=>Math.max(0,Math.min(nx-1,Math.round((v-minX)/step)));
+ const toRow=v=>Math.max(0,Math.min(nz-1,Math.round((v-minZ)/step)));
+ const point=(x,z)=>new THREE.Vector3(minX+x*step,0,minZ+z*step);
+ const blocked=(x,z)=>{const q=point(x,z);return q.x< -5.05||q.x>5.05||q.z< -4.05||q.z>4.05||obstacles.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r+.16);};
+ const start={x:toCell(sim.position.x),z:toRow(sim.position.z)},goal={x:toCell(p.x),z:toRow(p.z)};
+ if(blocked(goal.x,goal.z)){let best=null,bd=Infinity;for(let z=0;z<nz;z++)for(let x=0;x<nx;x++)if(!blocked(x,z)){const d=(x-goal.x)**2+(z-goal.z)**2;if(d<bd){bd=d;best={x,z};}}if(best){goal.x=best.x;goal.z=best.z;}}
+ const key=(x,z)=>x+","+z,open=[{...start,g:0,f:Math.hypot(goal.x-start.x,goal.z-start.z)}],came=new Map(),cost=new Map([[key(start.x,start.z),0]]),closed=new Set();
+ while(open.length){open.sort((a,b)=>a.f-b.f);const cur=open.shift(),ck=key(cur.x,cur.z);if(closed.has(ck))continue;closed.add(ck);if(cur.x===goal.x&&cur.z===goal.z){const route=[];let k=ck;while(came.has(k)){const [x,z]=k.split(",").map(Number);route.push(point(x,z));k=came.get(k);}route.reverse();waypoints=route;target=route.length?route[route.length-1]:point(goal.x,goal.z);moving=waypoints.length>0;return;}
+ for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=cur.x+dx,z=cur.z+dz,k=key(x,z);if(x<0||x>=nx||z<0||z>=nz||blocked(x,z)||closed.has(k))continue;const ng=cur.g+(dx&&dz?1.414:1);if(ng>=(cost.get(k)??Infinity))continue;cost.set(k,ng);came.set(k,ck);open.push({x,z,g:ng,f:ng+Math.hypot(goal.x-x,goal.z-z)});}
+ }
+ waypoints=[];target=null;moving=false;
 }
 function interact(kind){if(!sim)return;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{fun:3},eat:{hunger:22,social:1},coffee:{fun:2}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
 function onTap(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);if(!hits.length)return;let obj=hits[0].object;while(obj&&obj.parent!==scene)obj=obj.parent;const found=objects.find(o=>o.mesh===obj||o.mesh?.children?.includes(hits[0].object));if(found){document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));interact(found.kind);return;}if(hits[0].point.y<.2)walkTo(hits[0].point);}
@@ -86,7 +97,7 @@ export function initMISim(element){
  renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.008,7,15);updateCamera();},{passive:true});
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const viewWidth=Math.max(13,12*h/w);camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=(viewWidth*h/w)/2;camera.bottom=-(viewWidth*h/w)/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);if(moving&&target){const d=target.clone().sub(sim.position);d.y=0;if(d.length()<.08){moving=false;target=null;}else{d.normalize();sim.position.addScaledVector(d,dt*2.1);sim.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);if(moving&&waypoints.length){const d=waypoints[0].clone().sub(sim.position);d.y=0;if(d.length()<.1){waypoints.shift();if(!waypoints.length){moving=false;target=null;}}else{d.normalize();sim.position.addScaledVector(d,dt*2.1);sim.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){if(!sim)return;walkTo(sim.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
