@@ -178,7 +178,7 @@ function buildIsland() {
     const rolling=noise(x*0.42,z*0.42)*0.38+Math.sin(x*0.48+z*0.18)*0.13+Math.cos(z*0.51-x*0.12)*0.11;
     const hillA=1.15*Math.exp(-(((x+2.9)**2)/7+((z+2.8)**2)/8));
     const hillB=0.72*Math.exp(-(((x-3.4)**2)/9+((z-1.9)**2)/7));
-    return -0.12+edge*(0.2+rolling+hillA+hillB);
+    return -0.55+edge*(0.2+rolling+hillA+hillB);
   };
   const color=new THREE.Color();
   for(let iz=0;iz<=segments;iz++){
