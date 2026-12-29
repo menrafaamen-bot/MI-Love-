@@ -393,8 +393,9 @@ async function loadPartner(url, label, x, color) {
     const root = gltf.scene;
     makeMaterialCopies(root);
     fitModel(root);
-    root.position.x += x;
-    root.position.y = 0.31;
+    // Keep both partners in the open foreground, clear of the villa and pergola.
+    root.position.set(x, heightAt(x, 4.55) + 0.08, 4.55);
+    root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
         node.castShadow = true;
@@ -424,7 +425,7 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x, 0.31, 0);
+    fallback.position.set(x, heightAt(x, 4.55) + 0.08, 4.55);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
