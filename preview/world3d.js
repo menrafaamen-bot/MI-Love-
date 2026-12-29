@@ -311,65 +311,80 @@ function buildIsland() {
 }
 
 async function loadEnvironmentAssets() {
-  const sources = {
-    villa: "https://grab3d.com/dl/mediterranean-villa/mediterranean-villa.glb",
-    palm: "https://mint.gg/free-3d-models/download/palm-tree.glb",
-    olive: "https://mint.gg/free-3d-models/download/olive-tree.glb"
-  };
-  const load = (url) => loader.loadAsync(url);
-  try {
-    loadingLabel.textContent = "نجهّز الفيلا الساحلية والنباتات الطبيعية…";
-    const villaGltf = await load(sources.villa);
-    const palmGltf = await load(sources.palm);
-    const oliveGltf = await load(sources.olive);
-
-    const villa = villaGltf.scene;
-    villa.updateMatrixWorld(true);
-    let box = new THREE.Box3().setFromObject(villa);
-    let size = box.getSize(new THREE.Vector3());
-    const villaScale = 5.2 / Math.max(size.x, size.z);
-    villa.scale.setScalar(villaScale);
-    villa.updateMatrixWorld(true);
-    box = new THREE.Box3().setFromObject(villa);
-    villa.position.set(-2.65, -box.min.y + 0.02, -2.8);
-    villa.rotation.y = -0.12;
-    scene.add(villa);
-
-    const makePlacedCopy = (source, x, z, targetHeight, rotation = 0) => {
-      const model = source.clone(true);
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const dimensions = bounds.getSize(new THREE.Vector3());
-      const scale = targetHeight / Math.max(dimensions.y, 0.001);
-      model.scale.setScalar(scale);
-      model.updateMatrixWorld(true);
-      const grounded = new THREE.Box3().setFromObject(model);
-      model.position.set(x, -grounded.min.y + 0.01, z);
-      model.rotation.y = rotation;
-      scene.add(model);
-      return model;
-    };
-
-    makePlacedCopy(palmGltf.scene, 5.35, 2.7, 3.7, 0.3);
-    makePlacedCopy(palmGltf.scene, -5.3, 2.9, 3.35, 1.8);
-    makePlacedCopy(oliveGltf.scene, 4.55, -3.8, 3.15, 0.8);
-    makePlacedCopy(oliveGltf.scene, -4.9, -3.6, 2.8, 2.1);
-    makePlacedCopy(oliveGltf.scene, 4.45, 4.35, 2.65, 0.4);
-
-    // Replace the prototype house, primitive trees, bushes, path and decorative rocks.
-    proceduralIslandObjects.forEach((object) => { object.visible = false; });
-    loadingLabel.textContent = "اكتمل تحميل البيئة الجديدة";
-    loadingLabel.style.background = "rgba(24,75,65,.88)";
-    return true;
-  } catch (error) {
-    console.warn("MI environment assets failed to load; keeping safe fallback.", error);
-    loadingLabel.textContent = "تعذر تحميل بعض المجسمات الخارجية؛ أبقينا البيئة الاحتياطية. " +
-      (error?.message || error?.name || "خطأ تحميل");
-    loadingLabel.style.background = "rgba(120,35,55,.94)";
-    loadingLabel.style.whiteSpace = "normal";
-    loadingLabel.style.lineHeight = "1.5";
+  // Each asset loads independently: one broken host must not cancel the rest.
+  const tasks = [
+    {
+      name: "الفيلا المتوسطية",
+      url: "https://grab3d.com/dl/mediterranean-villa/mediterranean-villa.glb",
+      place(gltf) {
+        const model=gltf.scene;
+        model.updateMatrixWorld(true);
+        let box=new THREE.Box3().setFromObject(model);
+        const size=box.getSize(new THREE.Vector3());
+        const scale=5.7/Math.max(size.x,size.z);
+        model.scale.setScalar(scale);
+        model.updateMatrixWorld(true);
+        box=new THREE.Box3().setFromObject(model);
+        model.position.set(-2.55,-box.min.y+0.02,-2.6);
+        model.rotation.y=-0.12;
+        scene.add(model);
+      }
+    },
+    {
+      name: "شجرة الزيتون",
+      url: "https://tevy.dev/models/olive-tree/v1/lod1.glb",
+      place(gltf) {
+        const source=gltf.scene;
+        for(const [x,z,scale,rot] of [[5.0,2.9,0.62,0.3],[-5.0,2.7,0.55,1.7],[4.8,-3.9,0.48,0.8],[-4.7,-3.7,0.48,2.1]]){
+          const model=source.clone(true);
+          model.scale.setScalar(scale);
+          model.rotation.y=rot;
+          model.position.set(x,0.02,z);
+          scene.add(model);
+        }
+      }
+    },
+    {
+      name: "نباتات الحديقة",
+      url: "https://tevy.dev/models/tree-philodendron/v1/lod1.glb",
+      place(gltf) {
+        const source=gltf.scene;
+        for(const [x,z,scale] of [[-3.8,3.8,0.75],[3.8,4.0,0.72],[-4.1,-1.0,0.65],[4.0,-1.4,0.62]]){
+          const model=source.clone(true);
+          model.scale.setScalar(scale);
+          model.position.set(x,0.02,z);
+          scene.add(model);
+        }
+      }
+    }
+  ];
+  const outcomes=await Promise.allSettled(tasks.map(async task=>{
+    const gltf=await loader.loadAsync(task.url);
+    task.place(gltf);
+    return task.name;
+  }));
+  const loaded=[];
+  const failed=[];
+  outcomes.forEach((outcome,index)=>{
+    if(outcome.status==="fulfilled") loaded.push(tasks[index].name);
+    else {
+      failed.push(tasks[index].name);
+      console.warn("MI asset failed:",tasks[index].name,outcome.reason);
+    }
+  });
+  if(loaded.length>0){
+    proceduralIslandObjects.forEach(object=>{object.visible=false;});
+  }
+  if(failed.length){
+    loadingLabel.textContent=loaded.length
+      ? "تم تحميل: "+loaded.join("، ")+" — تعذر تحميل: "+failed.join("، ")
+      : "تعذر تحميل المجسمات الخارجية؛ أبقينا البيئة الاحتياطية.";
+    loadingLabel.style.background="rgba(120,65,35,.94)";
+    loadingLabel.style.whiteSpace="normal";
+    loadingLabel.style.lineHeight="1.5";
     return false;
   }
+  return true;
 }
 
 async function loadPartner(url, label, x, color) {
