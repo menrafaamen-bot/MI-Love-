@@ -200,7 +200,42 @@ function buildIsland() {
   geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.96}));
+  const terrainUV=[];
+  for(let i=0;i<positions.length;i+=3) terrainUV.push(positions[i]/5,positions[i+2]/5);
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(terrainUV,2));
+  function makeSurfaceTexture(base, detail, kind="grain"){
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+    const ctx=canvas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+    let seed=731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    if(kind==="tiles"){
+      for(let row=0;row<13;row++)for(let col=-1;col<9;col++){
+        const x=col*68+(row%2)*34,y=row*40;
+        ctx.fillStyle=detail;ctx.globalAlpha=0.22+rand()*0.18;
+        ctx.beginPath();ctx.roundRect(x+3,y+3,62,34,10);ctx.fill();
+        ctx.strokeStyle="#3e2924";ctx.globalAlpha=0.35;ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(x+3,y+3,62,34,10);ctx.stroke();
+      }
+    }else{
+      for(let i=0;i<6200;i++){
+        const x=rand()*512,y=rand()*512,r=0.35+rand()*1.6;
+        ctx.globalAlpha=0.035+rand()*0.09;ctx.fillStyle=rand()>0.5?detail:"#ffffff";
+        ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      }
+      if(kind==="plaster"){
+        ctx.globalAlpha=0.1;ctx.strokeStyle=detail;ctx.lineWidth=1;
+        for(let i=0;i<90;i++){const x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*18,y+rand()*5);ctx.stroke();}
+      }
+    }
+    ctx.globalAlpha=1;
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+    return texture;
+  }
+  const groundTexture=makeSurfaceTexture("#b9a17c","#75654c","grain");
+  groundTexture.repeat.set(3,3);
+  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,roughness:1}));
   terrain.receiveShadow=true;scene.add(terrain);
 
   const rockMat=new THREE.MeshStandardMaterial({color:"#77766c",roughness:1});
@@ -239,7 +274,14 @@ function buildIsland() {
     const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.scale.setScalar(s);
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.22,2.5,10),trunkMat);trunk.position.y=1.2;group.add(trunk);
     for(let b=0;b<4;b++){const a=b*Math.PI/2+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.075,0.95,7),trunkMat);branch.position.set(Math.cos(a)*0.35,1.85,Math.sin(a)*0.35);branch.rotation.z=Math.cos(a)*-0.65;branch.rotation.x=Math.sin(a)*0.65;group.add(branch)}
-    for(let j=0;j<15;j++){const a=j*2.399+seed,r=0.25+(j%4)*0.13,leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42+(j%3)*0.08,1),leafMats[(j+seed)%leafMats.length|0]);leaf.position.set(Math.cos(a)*r,2.15+(j%5)*0.22,Math.sin(a)*r);leaf.scale.set(1.15,0.72,0.95);group.add(leaf)}
+    for(let j=0;j<34;j++){
+      const a=j*2.399+seed,r=0.22+(j%6)*0.115;
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.34+(j%3)*0.035,12,9),leafMats[(j+seed)%leafMats.length|0]);
+      leaf.position.set(Math.cos(a)*r,1.82+(j%7)*0.17,Math.sin(a)*r);
+      leaf.scale.set(1.38,0.48,0.72);
+      leaf.rotation.y=a;leaf.rotation.z=Math.cos(a)*0.16;
+      group.add(leaf);
+    }
     scene.add(group);
   }
   [[-5,-3.4,1,1],[-5.2,0.6,0.88,2],[-4,4.1,1.08,3],[1,-5.2,0.88,2],[4.8,-4,1.05,4],[5,0.5,0.92,1],[4.2,4.4,0.86,3],[-1,5.1,0.92,2]].forEach(p=>broadleaf(...p));
@@ -303,89 +345,27 @@ function buildIsland() {
   sunDisc.position.set(-15,13,-28);scene.add(sunDisc);
   const cloudMat=new THREE.MeshStandardMaterial({color:"#eef1ed",roughness:1});
   [[-13,10,-17],[7,12,-23],[17,9,-12]].forEach(([x,y,z],i)=>{const cloud=new THREE.Group();for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1+(j%2)*0.25,14,10),cloudMat);puff.position.set(j*0.95,Math.sin(j*1.7)*0.24,Math.cos(j)*0.25);puff.scale.y=0.52;cloud.add(puff)}cloud.position.set(x,y,z);cloud.scale.setScalar(0.8+i*0.12);scene.add(cloud)});
-  // Keep the original environment as a safe fallback until all replacement assets load.
-  proceduralIslandObjects = scene.children.filter((object) =>
-    object !== water && object !== terrain && !object.isLight
-  );
+  // Self-contained material pass: subtle plaster grain and a pitched terracotta roof.
+  const plasterTexture=makeSurfaceTexture("#e5dfd2","#a99f8e","plaster");
+  plasterTexture.repeat.set(2,2);
+  plaster.map=plasterTexture;plaster.needsUpdate=true;
+  const tileTexture=makeSurfaceTexture("#9b5541","#e2a07a","tiles");
+  tileTexture.repeat.set(1.8,1.6);
+  roof.visible=false;
+  const tileMaterial=new THREE.MeshStandardMaterial({map:tileTexture,color:"#d4a08a",roughness:0.92});
+  const roofLeft=new THREE.Mesh(new THREE.BoxGeometry(3.82,0.16,1.72),tileMaterial);
+  roofLeft.position.set(0,2.62,-0.66);roofLeft.rotation.x=-0.43;villa.add(roofLeft);
+  const roofRight=new THREE.Mesh(new THREE.BoxGeometry(3.82,0.16,1.72),tileMaterial);
+  roofRight.position.set(0,2.62,0.66);roofRight.rotation.x=0.43;villa.add(roofRight);
+  const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,3.9,10),tileMaterial);
+  ridge.rotation.z=Math.PI/2;ridge.position.set(0,3.0,0);villa.add(ridge);
+  for(const side of [-1,1]){
+    const fascia=new THREE.Mesh(new THREE.BoxGeometry(3.9,0.13,0.12),timber);
+    fascia.position.set(0,2.15,side*1.5);villa.add(fascia);
+  }
 
 }
 
-async function loadEnvironmentAssets() {
-  // Each asset loads independently: one broken host must not cancel the rest.
-  const tasks = [
-    {
-      name: "الفيلا المتوسطية",
-      url: "https://grab3d.com/dl/mediterranean-villa/mediterranean-villa.glb",
-      place(gltf) {
-        const model=gltf.scene;
-        model.updateMatrixWorld(true);
-        let box=new THREE.Box3().setFromObject(model);
-        const size=box.getSize(new THREE.Vector3());
-        const scale=5.7/Math.max(size.x,size.z);
-        model.scale.setScalar(scale);
-        model.updateMatrixWorld(true);
-        box=new THREE.Box3().setFromObject(model);
-        model.position.set(-2.55,-box.min.y+0.02,-2.6);
-        model.rotation.y=-0.12;
-        scene.add(model);
-      }
-    },
-    {
-      name: "شجرة الزيتون",
-      url: "https://tevy.dev/models/olive-tree/v1/lod1.glb",
-      place(gltf) {
-        const source=gltf.scene;
-        for(const [x,z,scale,rot] of [[5.0,2.9,0.62,0.3],[-5.0,2.7,0.55,1.7],[4.8,-3.9,0.48,0.8],[-4.7,-3.7,0.48,2.1]]){
-          const model=source.clone(true);
-          model.scale.setScalar(scale);
-          model.rotation.y=rot;
-          model.position.set(x,0.02,z);
-          scene.add(model);
-        }
-      }
-    },
-    {
-      name: "نباتات الحديقة",
-      url: "https://tevy.dev/models/tree-philodendron/v1/lod1.glb",
-      place(gltf) {
-        const source=gltf.scene;
-        for(const [x,z,scale] of [[-3.8,3.8,0.75],[3.8,4.0,0.72],[-4.1,-1.0,0.65],[4.0,-1.4,0.62]]){
-          const model=source.clone(true);
-          model.scale.setScalar(scale);
-          model.position.set(x,0.02,z);
-          scene.add(model);
-        }
-      }
-    }
-  ];
-  const outcomes=await Promise.allSettled(tasks.map(async task=>{
-    const gltf=await loader.loadAsync(task.url);
-    task.place(gltf);
-    return task.name;
-  }));
-  const loaded=[];
-  const failed=[];
-  outcomes.forEach((outcome,index)=>{
-    if(outcome.status==="fulfilled") loaded.push(tasks[index].name);
-    else {
-      failed.push(tasks[index].name);
-      console.warn("MI asset failed:",tasks[index].name,outcome.reason);
-    }
-  });
-  if(loaded.includes("الفيلا المتوسطية")){
-    proceduralIslandObjects.forEach(object=>{object.visible=false;});
-  }
-  if(failed.length){
-    loadingLabel.textContent=loaded.length
-      ? "تم تحميل: "+loaded.join("، ")+" — تعذر تحميل: "+failed.join("، ")
-      : "تعذر تحميل المجسمات الخارجية؛ أبقينا البيئة الاحتياطية.";
-    loadingLabel.style.background="rgba(120,65,35,.94)";
-    loadingLabel.style.whiteSpace="normal";
-    loadingLabel.style.lineHeight="1.5";
-    return false;
-  }
-  return true;
-}
 
 async function loadPartner(url, label, x, color) {
   try {
@@ -503,13 +483,12 @@ export async function initMIWorld(element) {
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
       "MI partner two", 0.9, "#486b91"
     );
-    const environmentLoaded = await loadEnvironmentAssets();
     if (avatars.some((avatar) => avatar.fallback)) {
       loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
       loadingLabel.style.background = "rgba(120,35,55,.94)";
       loadingLabel.style.whiteSpace = "normal";
       loadingLabel.style.lineHeight = "1.5";
-    } else if (environmentLoaded) {
+    } else {
       loadingLabel.remove();
     }
     return true;
