@@ -16,6 +16,7 @@ let initialized = false;
 let clock;
 let oceanSurface = null;
 let oceanBasePositions = null;
+let shorelineFoam = null;
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -265,8 +266,8 @@ function buildIsland() {
     pebble.position.set(x,-0.12+rand()*0.12,z);pebble.scale.y=0.55;pebble.rotation.y=rand()*Math.PI;scene.add(pebble);
   }
   const foamMat=new THREE.MeshBasicMaterial({color:"#d9f0e8",transparent:true,opacity:0.32,side:THREE.DoubleSide});
-  const foam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
-  foam.rotation.x=Math.PI/2;foam.scale.set(1,0.88,1);foam.position.y=-0.39;scene.add(foam);
+  shorelineFoam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
+  shorelineFoam.rotation.x=Math.PI/2;shorelineFoam.scale.set(1,0.88,1);shorelineFoam.position.y=-0.39;scene.add(shorelineFoam);
 
   // Main villa: layered Mediterranean plaster, stone base, timber pergola and arched openings.
   const villa=new THREE.Group();
@@ -610,6 +611,11 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
+      if (shorelineFoam) {
+        const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
+        shorelineFoam.scale.set(tide, 0.88 * tide, tide);
+        shorelineFoam.material.opacity = 0.29 + Math.sin(clock.elapsedTime * 0.62) * 0.035;
+      }
       if (oceanSurface && oceanBasePositions) {
         const positions = oceanSurface.geometry.attributes.position;
         const time = clock.elapsedTime;
