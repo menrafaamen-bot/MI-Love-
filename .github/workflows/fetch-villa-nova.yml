@@ -1,0 +1,66 @@
+name: Fetch Villa Nova source archive
+
+on:
+  push:
+    branches:
+      - mi-next-build
+    paths:
+      - ".github/workflows/fetch-villa-nova.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the user's shared Villa Nova transfer
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, requests, sys
+          transfer_id = "01a2c1aa-b856-758d-add5-94e0100f1cb6"
+          headers = {
+              "User-Agent": "Mozilla/5.0",
+              "Accept": "application/json, text/plain, */*",
+              "Referer": "https://www.swisstransfer.com/"
+          }
+          r = requests.get(f"https://www.swisstransfer.com/api/links/{transfer_id}", headers=headers, timeout=45)
+          r.raise_for_status()
+          payload = r.json()
+          data = payload.get("data", payload)
+          if data.get("message"):
+              raise RuntimeError("SwissTransfer reported: " + str(data["message"]))
+          container = data["container"]
+          files = container["files"]
+          if not files:
+              raise RuntimeError("No files found in this transfer")
+          file = files[0]
+          host = data["downloadHost"]
+          link_uuid = data.get("linkUUID", transfer_id)
+          file_uuid = file["UUID"]
+          expected = int(file.get("fileSizeInBytes", 0))
+          name = pathlib.Path(file["fileName"]).name
+          url = f"https://{host}/api/download/{link_uuid}/{file_uuid}"
+          out = pathlib.Path("villa-nova-source") / name
+          out.parent.mkdir(parents=True, exist_ok=True)
+          with requests.get(url, headers=headers, stream=True, timeout=(30, 180)) as resp:
+              resp.raise_for_status()
+              with out.open("wb") as f:
+                  for chunk in resp.iter_content(chunk_size=1024*1024):
+                      if chunk:
+                          f.write(chunk)
+          actual = out.stat().st_size
+          print(json.dumps({"file": name, "expected_bytes": expected, "downloaded_bytes": actual}))
+          if expected and actual != expected:
+              raise RuntimeError(f"Incomplete download: {actual} of {expected} bytes")
+          PY
+      - name: Store archive as a short-lived workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: villa-nova-source
+          path: villa-nova-source/*
+          if-no-files-found: error
+          retention-days: 1
