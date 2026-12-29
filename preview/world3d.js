@@ -488,13 +488,13 @@ export async function initMIWorld(element) {
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
       "MI partner two", 0.9, "#486b91"
     );
-    await loadEnvironmentAssets();
+    const environmentLoaded = await loadEnvironmentAssets();
     if (avatars.some((avatar) => avatar.fallback)) {
       loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
       loadingLabel.style.background = "rgba(120,35,55,.94)";
       loadingLabel.style.whiteSpace = "normal";
       loadingLabel.style.lineHeight = "1.5";
-    } else {
+    } else if (environmentLoaded) {
       loadingLabel.remove();
     }
     return true;
