@@ -43,6 +43,29 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 - [ ] Scores, history, replay.
 - [ ] Test reconnects, duplicate taps, and simultaneous actions.
 
+## Approved direction change — MI Life Simulation (2026-12-29)
+Mano approved changing the 3D experience from a free-roam island prototype to a life-simulation game inspired by the interaction model of The Sims. This is a product-direction reference, not a request to copy copyrighted assets, UI, characters, or branding.
+
+### Core gameplay target
+- [ ] Replace the island-first experience with a polished residential neighborhood and a fully usable shared home as the first playable lot.
+- [ ] Use a readable elevated/isometric-style camera with smooth zoom and rotation; prioritize clear navigation over cinematic free-roam controls.
+- [ ] Tap/click a character, then tap an object or floor to issue a contextual action; show clear action feedback and cancel/queue behavior.
+- [ ] Give each character basic needs and a daily-life loop (energy, hunger, hygiene, social, fun) with understandable UI and non-punitive pacing.
+- [ ] Make home objects meaningfully interactive: bed (sleep/rest), kitchen (prepare/eat), sofa (sit/relax), shower/bathroom (wash), table (eat/play), and social interactions between partners.
+- [ ] Build a coherent home interior with room boundaries, doors, walkable navigation, furniture placement, and collision/pathfinding that prevents walking through objects.
+- [ ] Support two partner avatars in one shared session; keep local prototype behavior clearly separate from verified cross-device synchronization.
+- [ ] Establish a small polished neighborhood outside the home only after the home loop, navigation, and mobile performance are reliable.
+- [ ] Keep MI's own visual identity, art direction, characters, and interface. Do not imitate The Sims logos, assets, or exact UI.
+- [ ] Preserve the existing prototype on the development branch until the new vertical slice is playable; do not overwrite production.
+
+### Build order / acceptance gates
+1. Camera + tap-to-move + collision/pathfinding in one furnished room.
+2. Character selection + contextual object interactions + basic needs.
+3. Complete home lot with several connected rooms and polished lighting/materials.
+4. Two-character social actions and shared-session architecture.
+5. Neighborhood expansion, customization, saving/synchronization, and release hardening.
+A stage is not complete until it is tested on the target Android phone. Never describe an interaction or multiplayer feature as working before it has been verified.
+
 ## Phase 5 — Shared world and avatars
 - [ ] Shared room/home customizable by both partners.
 - [ ] Furniture, decorations, colors, unlockable items.
