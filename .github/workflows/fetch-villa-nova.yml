@@ -6,6 +6,7 @@ on:
       - mi-next-build
     paths:
       - ".github/workflows/fetch-villa-nova.yml"
+      - ".github/workflows/trigger-villa.txt"
 
 permissions:
   contents: read
