@@ -303,89 +303,8 @@ function buildIsland() {
   sunDisc.position.set(-15,13,-28);scene.add(sunDisc);
   const cloudMat=new THREE.MeshStandardMaterial({color:"#eef1ed",roughness:1});
   [[-13,10,-17],[7,12,-23],[17,9,-12]].forEach(([x,y,z],i)=>{const cloud=new THREE.Group();for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1+(j%2)*0.25,14,10),cloudMat);puff.position.set(j*0.95,Math.sin(j*1.7)*0.24,Math.cos(j)*0.25);puff.scale.y=0.52;cloud.add(puff)}cloud.position.set(x,y,z);cloud.scale.setScalar(0.8+i*0.12);scene.add(cloud)});
-  // Keep the original environment as a safe fallback until all replacement assets load.
-  proceduralIslandObjects = scene.children.filter((object) =>
-    object !== water && object !== terrain && !object.isLight
-  );
-
 }
 
-async function loadEnvironmentAssets() {
-  // Each asset loads independently: one broken host must not cancel the rest.
-  const tasks = [
-    {
-      name: "الفيلا المتوسطية",
-      url: "https://grab3d.com/dl/mediterranean-villa/mediterranean-villa.glb",
-      place(gltf) {
-        const model=gltf.scene;
-        model.updateMatrixWorld(true);
-        let box=new THREE.Box3().setFromObject(model);
-        const size=box.getSize(new THREE.Vector3());
-        const scale=5.7/Math.max(size.x,size.z);
-        model.scale.setScalar(scale);
-        model.updateMatrixWorld(true);
-        box=new THREE.Box3().setFromObject(model);
-        model.position.set(-2.55,-box.min.y+0.02,-2.6);
-        model.rotation.y=-0.12;
-        scene.add(model);
-      }
-    },
-    {
-      name: "شجرة الزيتون",
-      url: "https://tevy.dev/models/olive-tree/v1/lod1.glb",
-      place(gltf) {
-        const source=gltf.scene;
-        for(const [x,z,scale,rot] of [[5.0,2.9,0.62,0.3],[-5.0,2.7,0.55,1.7],[4.8,-3.9,0.48,0.8],[-4.7,-3.7,0.48,2.1]]){
-          const model=source.clone(true);
-          model.scale.setScalar(scale);
-          model.rotation.y=rot;
-          model.position.set(x,0.02,z);
-          scene.add(model);
-        }
-      }
-    },
-    {
-      name: "نباتات الحديقة",
-      url: "https://tevy.dev/models/tree-philodendron/v1/lod1.glb",
-      place(gltf) {
-        const source=gltf.scene;
-        for(const [x,z,scale] of [[-3.8,3.8,0.75],[3.8,4.0,0.72],[-4.1,-1.0,0.65],[4.0,-1.4,0.62]]){
-          const model=source.clone(true);
-          model.scale.setScalar(scale);
-          model.position.set(x,0.02,z);
-          scene.add(model);
-        }
-      }
-    }
-  ];
-  const outcomes=await Promise.allSettled(tasks.map(async task=>{
-    const gltf=await loader.loadAsync(task.url);
-    task.place(gltf);
-    return task.name;
-  }));
-  const loaded=[];
-  const failed=[];
-  outcomes.forEach((outcome,index)=>{
-    if(outcome.status==="fulfilled") loaded.push(tasks[index].name);
-    else {
-      failed.push(tasks[index].name);
-      console.warn("MI asset failed:",tasks[index].name,outcome.reason);
-    }
-  });
-  if(loaded.includes("الفيلا المتوسطية")){
-    proceduralIslandObjects.forEach(object=>{object.visible=false;});
-  }
-  if(failed.length){
-    loadingLabel.textContent=loaded.length
-      ? "تم تحميل: "+loaded.join("، ")+" — تعذر تحميل: "+failed.join("، ")
-      : "تعذر تحميل المجسمات الخارجية؛ أبقينا البيئة الاحتياطية.";
-    loadingLabel.style.background="rgba(120,65,35,.94)";
-    loadingLabel.style.whiteSpace="normal";
-    loadingLabel.style.lineHeight="1.5";
-    return false;
-  }
-  return true;
-}
 
 async function loadPartner(url, label, x, color) {
   try {
@@ -503,13 +422,12 @@ export async function initMIWorld(element) {
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
       "MI partner two", 0.9, "#486b91"
     );
-    const environmentLoaded = await loadEnvironmentAssets();
     if (avatars.some((avatar) => avatar.fallback)) {
       loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
       loadingLabel.style.background = "rgba(120,35,55,.94)";
       loadingLabel.style.whiteSpace = "normal";
       loadingLabel.style.lineHeight = "1.5";
-    } else if (environmentLoaded) {
+    } else {
       loadingLabel.remove();
     }
     return true;
