@@ -1016,11 +1016,11 @@ export async function initMIWorld(element) {
         if(Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
           seaBoat.position.x+=smoothedMove.x/mag*speed*delta/1.55;
           seaBoat.position.z+=smoothedMove.z/mag*speed*delta/1.55;
-          seaBoat.rotation.y=Math.atan2(smoothedMove.x,smoothedMove.z);
+          seaBoat.rotation.y=Math.atan2(smoothedMove.x,smoothedMove.z);cameraYaw=seaBoat.rotation.y;
         }
         avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*1.55,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*1.55);a.root.rotation.y=seaBoat.rotation.y;}});
       }
-      if(primaryAvatar?.root && !isSeated && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
+      if(primaryAvatar?.root && !isSeated && !isBoating && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
         const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
         const speed=runHeld?4.0:2.15;
         const dx=smoothedMove.x/mag*speed*delta;
