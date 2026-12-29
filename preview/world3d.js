@@ -535,7 +535,18 @@ export async function initMIWorld(element) {
     return true;
   } catch (error) {
     console.error("MI world initialization failed", error);
-    if (host) host.textContent = "تعذر تشغيل العالم ثلاثي الأبعاد. حاول تحديث الصفحة.";
+    const reason = error?.message || error?.name || String(error);
+    if (host) {
+      host.replaceChildren();
+      const panel = document.createElement("div");
+      panel.textContent = "تعذر تشغيل العالم ثلاثي الأبعاد: " + reason;
+      Object.assign(panel.style, {
+        padding: "18px", color: "#fff", background: "#762b43",
+        borderRadius: "14px", fontSize: "14px", lineHeight: "1.6",
+        direction: "rtl", textAlign: "right", overflowWrap: "anywhere"
+      });
+      host.appendChild(panel);
+    }
     initialized = false;
     return false;
   }
