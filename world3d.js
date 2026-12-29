@@ -1132,6 +1132,17 @@ export async function initMIWorld(element) {
     const render = () => {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
+      if(window.__miFireflies){
+        const t=clock.elapsedTime;
+        window.__miFireflies.forEach((f)=>{
+          const bob=Math.sin(t*1.45+f.phase)*0.18;
+          f.dot.position.y=f.base+bob;
+          f.light.position.y=f.base+bob;
+          const pulse=0.55+0.45*Math.sin(t*2.1+f.phase);
+          f.dot.scale.setScalar(0.72+pulse*0.45);
+          f.light.intensity=0.08+pulse*0.22;
+        });
+      }
       mixers.forEach((mixer) => mixer.update(delta));
       const inputX = moveHeld && !isSeated ? moveVector.x : 0;
       const inputZ = moveHeld && !isSeated ? moveVector.z : 0;
