@@ -274,7 +274,14 @@ function buildIsland() {
     const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.scale.setScalar(s);
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.22,2.5,10),trunkMat);trunk.position.y=1.2;group.add(trunk);
     for(let b=0;b<4;b++){const a=b*Math.PI/2+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.075,0.95,7),trunkMat);branch.position.set(Math.cos(a)*0.35,1.85,Math.sin(a)*0.35);branch.rotation.z=Math.cos(a)*-0.65;branch.rotation.x=Math.sin(a)*0.65;group.add(branch)}
-    for(let j=0;j<15;j++){const a=j*2.399+seed,r=0.25+(j%4)*0.13,leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42+(j%3)*0.08,1),leafMats[(j+seed)%leafMats.length|0]);leaf.position.set(Math.cos(a)*r,2.15+(j%5)*0.22,Math.sin(a)*r);leaf.scale.set(1.15,0.72,0.95);group.add(leaf)}
+    for(let j=0;j<34;j++){
+      const a=j*2.399+seed,r=0.22+(j%6)*0.115;
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.34+(j%3)*0.035,12,9),leafMats[(j+seed)%leafMats.length|0]);
+      leaf.position.set(Math.cos(a)*r,1.82+(j%7)*0.17,Math.sin(a)*r);
+      leaf.scale.set(1.38,0.48,0.72);
+      leaf.rotation.y=a;leaf.rotation.z=Math.cos(a)*0.16;
+      group.add(leaf);
+    }
     scene.add(group);
   }
   [[-5,-3.4,1,1],[-5.2,0.6,0.88,2],[-4,4.1,1.08,3],[1,-5.2,0.88,2],[4.8,-4,1.05,4],[5,0.5,0.92,1],[4.2,4.4,0.86,3],[-1,5.1,0.92,2]].forEach(p=>broadleaf(...p));
