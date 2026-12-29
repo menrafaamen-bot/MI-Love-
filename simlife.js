@@ -132,7 +132,8 @@ function makeHouseRooms(){
   {name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),action:"نم واسترح",kind:"sit"},
   {name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),action:"غيّر ملابسك",kind:"read"},
   {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"},
-  {name:"المرحاض",mesh:null,action:"استخدم المرحاض",kind:"plant"}
+  {name:"المرحاض",mesh:null,action:"استخدم المرحاض",kind:"plant"},
+  {name:"حوض الاستحمام",mesh:null,action:"استحم",kind:"plant"}
  );
  // Replace primitive room blockouts with complete realistic CC0 GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
