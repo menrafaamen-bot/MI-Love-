@@ -14,6 +14,8 @@ let avatars = [];
 let mixers = [];
 let initialized = false;
 let clock;
+let oceanSurface = null;
+let oceanBasePositions = null;
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -175,11 +177,13 @@ function buildIsland() {
   const fill = new THREE.DirectionalLight(0xb8dce8, 0.65);
   fill.position.set(9, 8, -12); scene.add(fill);
 
-  const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(220,220,1,1),
+  const oceanGeometry = new THREE.PlaneGeometry(220,220,32,32);
+  oceanSurface = new THREE.Mesh(
+    oceanGeometry,
     new THREE.MeshPhysicalMaterial({color:"#287e91",roughness:0.19,metalness:0.08,clearcoat:0.8,clearcoatRoughness:0.15})
   );
-  ocean.rotation.x=-Math.PI/2;ocean.position.y=-0.62;scene.add(ocean);
+  oceanSurface.rotation.x=-Math.PI/2;oceanSurface.position.y=-0.62;scene.add(oceanSurface);
+  oceanBasePositions = new Float32Array(oceanGeometry.attributes.position.array);
 
   const randSeed=(n)=>{let x=(n*1664525+1013904223)>>>0;return ()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}};
   const rand=randSeed(92);
@@ -606,6 +610,19 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
+      if (oceanSurface && oceanBasePositions) {
+        const positions = oceanSurface.geometry.attributes.position;
+        const time = clock.elapsedTime;
+        for (let i = 0; i < positions.count; i++) {
+          const x = oceanBasePositions[i * 3];
+          const z = oceanBasePositions[i * 3 + 1];
+          const wave = 0.028 * Math.sin(x * 0.12 + time * 0.75) * Math.cos(z * 0.1 - time * 0.58)
+            + 0.012 * Math.sin((x + z) * 0.2 + time * 0.42);
+          positions.setZ(i, wave);
+        }
+        positions.needsUpdate = true;
+        oceanSurface.geometry.computeVertexNormals();
+      }
       camera.lookAt(0, 1.25, 0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
