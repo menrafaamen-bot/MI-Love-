@@ -755,8 +755,8 @@ export async function initMIWorld(element) {
         const root=primaryAvatar.root,mag=Math.hypot(moveVector.x,moveVector.z)||1;
         const speed=runHeld?4.35:2.55;
         const ix=moveVector.x/mag,iz=moveVector.z/mag;
-        const dx=(ix*Math.cos(cameraYaw)+iz*Math.sin(cameraYaw))*speed*delta;
-        const dz=(iz*Math.cos(cameraYaw)-ix*Math.sin(cameraYaw))*speed*delta;
+        const dx=ix*speed*delta;
+        const dz=iz*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
         if((nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79){
           const sx=nx-root.position.x,sz=nz-root.position.z;
