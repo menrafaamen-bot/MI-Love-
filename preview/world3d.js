@@ -7,6 +7,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 let scene, camera, renderer, host, resizeObserver, loadingLabel;
 let primaryAvatar = null;
+let proceduralVilla = null;
+let importedVilla = null;
 let proceduralIslandObjects = [];
 let avatars = [];
 let mixers = [];
@@ -264,6 +266,7 @@ function buildIsland() {
 
   // Main villa: layered Mediterranean plaster, stone base, timber pergola and arched openings.
   const villa=new THREE.Group();
+  proceduralVilla = villa;
   const plaster=new THREE.MeshStandardMaterial({color:"#eee7d8",roughness:0.88});
   const white=new THREE.MeshStandardMaterial({color:"#fff8e9",roughness:0.78});
   const stone=new THREE.MeshStandardMaterial({color:"#aa987e",roughness:1});
@@ -406,6 +409,38 @@ function buildIsland() {
   }
 }
 
+async function loadRealVilla(){
+  const url="https://www.innerscene.com/api/library/mediterranean-white-villa-with-courtyard-and-pool-412b9433/download";
+  try{
+    if(loadingLabel) loadingLabel.textContent="نحمّل الفيلا المتوسطية بتفاصيلها…";
+    const gltf=await loader.loadAsync(url);
+    const root=gltf.scene;
+    root.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(root);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    const scale=10.2/Math.max(size.x,size.z);
+    root.scale.setScalar(scale);
+    root.position.set(-2.35-center.x*scale, -bounds.min.y*scale, -2.3-center.z*scale);
+    root.traverse(node=>{
+      if(!node.isMesh)return;
+      node.castShadow=true;node.receiveShadow=true;
+      if(node.material){
+        const mats=Array.isArray(node.material)?node.material:[node.material];
+        for(const mat of mats){mat.envMapIntensity=1.15;if(mat.roughness!==undefined)mat.roughness=Math.max(0.32,mat.roughness);}
+      }
+    });
+    scene.add(root);
+    importedVilla=root;
+    if(proceduralVilla) proceduralVilla.visible=false;
+    return true;
+  }catch(error){
+    console.warn("MI detailed villa asset unavailable; retaining local villa.",error);
+    if(loadingLabel) loadingLabel.textContent="تعذر تحميل الفيلا الخارجية؛ نعرض النسخة المحلية.";
+    return false;
+  }
+}
+
 async function loadPartner(url, label, x, color) {
   try {
     let gltf;
@@ -516,7 +551,8 @@ export async function initMIWorld(element) {
       resizeObserver.observe(host);
     }
 
-    // Load sequentially to reduce peak memory and network pressure on Android phones.
+    // Load the detailed villa first, then the two characters one at a time.
+    await loadRealVilla();
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
