@@ -689,6 +689,22 @@ async function loadPartner(url, label, x, color) {
   }
 }
 
+function addIslandControls(){
+  if(!host||host.querySelector('.mi-explore-pad'))return;
+  const pad=document.createElement('div');pad.className='mi-explore-pad';
+  Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
+  const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
+  const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
+  const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
+  host.append(tip,pad,run);
+  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=35;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>5;knob.style.transform='translate('+x+'px,'+y+'px)';};
+  const reset=()=>{moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
+  pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);set(e);});pad.addEventListener('pointermove',e=>{if(e.buttons)set(e);});pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);
+  run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
+  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
+  window.addEventListener('keyup',reset);
+}
+
 export async function initMIWorld(element) {
   if (initialized) return true;
   host = element;
@@ -784,6 +800,7 @@ export async function initMIWorld(element) {
     // Use the upgraded local courtyard villa so the new design is visible in the preview.
     // The remote GLB previously replaced this fallback and made the update look unchanged.
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
+    addIslandControls();
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
       "MI partner one", -0.9, "#a85d83"
