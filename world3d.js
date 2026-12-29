@@ -1241,8 +1241,9 @@ export async function initMIWorld(element) {
     const resizeMIWorld = () => {
       if (!initialized || !host || !camera || !renderer) return;
       const rect = host.getBoundingClientRect();
-      const width = Math.max(Math.round(rect.width), window.innerWidth, 1);
-      const height = Math.max(Math.round(rect.height), window.innerHeight, 1);
+      const immersive = host.classList.contains("mi-immersive");
+      const width = Math.max(Math.round(immersive ? window.innerWidth : rect.width), 1);
+      const height = Math.max(Math.round(immersive ? window.innerHeight : rect.height), 1);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
