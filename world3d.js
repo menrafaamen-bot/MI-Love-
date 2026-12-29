@@ -469,6 +469,39 @@ function buildIsland() {
     step.rotation.y=-0.35;step.castShadow=true;step.receiveShadow=true;scene.add(step);
   }
 
+  // MI beach umbrella and towel detail — placed on the open southern sand.
+  const umbrellaPoleMat=new THREE.MeshStandardMaterial({color:"#806044",roughness:0.9});
+  const umbrellaCanopyMat=new THREE.MeshStandardMaterial({color:"#eee2c9",roughness:0.88,side:THREE.DoubleSide});
+  const umbrellaTrimMat=new THREE.MeshStandardMaterial({color:"#9b654b",roughness:0.9,side:THREE.DoubleSide});
+  {
+    const x=-2.35,z=5.35,y=heightAt(-2.35,5.35)+0.035;
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,2.05,10),umbrellaPoleMat);
+    pole.position.set(x,y+1.02,z);pole.castShadow=true;scene.add(pole);
+    const canopy=new THREE.Mesh(new THREE.SphereGeometry(1.12,28,14,0,Math.PI*2,0,Math.PI/2),umbrellaCanopyMat);
+    canopy.position.set(x,y+2.0,z);canopy.scale.y=0.48;canopy.castShadow=true;scene.add(canopy);
+    const trim=new THREE.Mesh(new THREE.TorusGeometry(1.105,0.035,6,32),umbrellaTrimMat);
+    trim.rotation.x=Math.PI/2;trim.position.set(x,y+2.0,z);trim.scale.set(1,0.48,1);scene.add(trim);
+    const towelMat=new THREE.MeshStandardMaterial({color:"#a9c4bd",roughness:0.98});
+    const towel=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.035,1.75),towelMat);
+    towel.position.set(-4.05,heightAt(-4.05,4.35)+0.045,4.35);towel.rotation.y=-0.24;scene.add(towel);
+    const towelStripeMat=new THREE.MeshStandardMaterial({color:"#f1e6d2",roughness:0.98});
+    for(let i=0;i<3;i++){
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.06,0.012,0.075),towelStripeMat);
+      stripe.position.set(-4.05,heightAt(-4.05,4.35)+0.069,3.78+i*0.52);
+      stripe.rotation.y=-0.24;scene.add(stripe);
+    }
+  }
+  // Small rounded shells and pebbles scattered along the accessible beach edge.
+  const shellMats=["#eee0c7","#d5c3a7","#c8b29a"].map(color=>new THREE.MeshStandardMaterial({color,roughness:0.82}));
+  for(let i=0;i<18;i++){
+    const a=2.05+(i/18)*1.15;
+    const x=Math.cos(a)*(6.55+(i%3)*0.18);
+    const z=Math.sin(a)*(5.95+(i%4)*0.13);
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(0.095+(i%3)*0.018,10,7),shellMats[i%3]);
+    shell.position.set(x,heightAt(x,z)+0.055,z);
+    shell.scale.set(1.25,0.52,0.78);shell.rotation.y=i*0.73;scene.add(shell);
+  }
+
   // Warm path lanterns, sun glow and distant soft clouds.
   const lanternMetal=new THREE.MeshStandardMaterial({color:"#4a5149",metalness:0.55,roughness:0.45});
   for(const [x,z] of [[-3.8,0.4],[0.8,3.6],[4.7,1.4]]){
