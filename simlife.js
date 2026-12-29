@@ -131,14 +131,17 @@ function makeHouseRooms(){
   {name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),action:"افتح الثلاجة",kind:"eat"},
   {name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),action:"نم واسترح",kind:"sit"},
   {name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),action:"غيّر ملابسك",kind:"read"},
-  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"}
+  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"},
+  {name:"المرحاض",mesh:null,action:"استخدم المرحاض",kind:"plant"}
  );
  // Replace primitive room blockouts with complete realistic CC0 GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
    const model=await loadRealFurniture(url,name,x,z,targetWidth,rotationY);
    for(const oldName of removeNames){const matches=[];scene.traverse(o=>{if(o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
-   if(name==="غرفة النوم"){
+   if(name==="غرفة المعيشة الواقعية"){
+    for(const key of ["الأريكة","التلفاز","طاولة القهوة","مكتبة الكتب"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+   }else if(name==="غرفة النوم"){
     for(const key of ["السرير","خزانة الملابس"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
    }else if(name==="المطبخ الواقعي"){
     for(const key of ["المطبخ","الثلاجة"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
