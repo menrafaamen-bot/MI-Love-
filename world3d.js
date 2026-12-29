@@ -668,17 +668,22 @@ export async function initMIWorld(element) {
     };
     render();
 
+    const resizeMIWorld = () => {
+      if (!initialized || !host || !camera || !renderer) return;
+      const width = Math.max(host.clientWidth, 1);
+      const height = Math.max(host.clientHeight, 1);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    };
+    // ResizeObserver handles layout changes; window resize is a fallback for
+    // embedded mobile browsers that do not report element-size changes reliably.
     if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => {
-        if (!initialized) return;
-        const width = host.clientWidth;
-        const height = Math.max(host.clientHeight, 1);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        renderer.setSize(width, height);
-      });
+      resizeObserver = new ResizeObserver(resizeMIWorld);
       resizeObserver.observe(host);
     }
+    window.addEventListener("resize", resizeMIWorld, { passive: true });
+    resizeMIWorld();
 
     // Load the detailed villa first, then the two characters one at a time.
     await loadRealVilla();
