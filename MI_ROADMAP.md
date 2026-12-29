@@ -46,6 +46,15 @@ This file is the source of truth for the MI couple app. Do not silently drop pla
 ## Approved direction change — MI Life Simulation (2026-12-29)
 Mano approved changing the 3D experience from a free-roam island prototype to a life-simulation game inspired by the interaction model of The Sims. This is a product-direction reference, not a request to copy copyrighted assets, UI, characters, or branding.
 
+### World setting and visual quality requirements (explicitly approved)
+- [ ] Make the setting feel like a believable, lived-in residential world: a designed neighborhood with streets, sidewalks, landscaped gardens, trees, lighting, pathways, neighboring homes, and small community destinations—not a bare island or an empty flat platform.
+- [ ] Give the first home lot a coherent architectural style and a complete interior/exterior relationship: visible entrance, windows, doors, connected rooms, believable room proportions, and a furnished garden/yard.
+- [ ] Set a mature, semi-realistic art direction: consistent materials, detailed but restrained textures, natural daylight and warm evening lighting, soft shadows, ambient occlusion where performant, reflections used selectively, and polished vegetation/terrain.
+- [ ] Use a cohesive palette and environment composition; every building, prop, plant, path, and light source must look intentionally placed rather than randomly mixed.
+- [ ] Prioritize high visual quality on the target Android phone while maintaining stable frame rate, responsive touch input, and reasonable loading/memory use; provide scalable quality settings only where needed.
+- [ ] Add environmental life gradually (subtle wind/foliage motion, water where appropriate, ambient effects, day/evening lighting) after core movement and interaction are stable.
+- [ ] Acceptance gate: inspect the full scene at normal gameplay zoom and on a phone-sized viewport; reject placeholder-looking, cluttered, visually inconsistent, or performance-breaking assets.
+
 ### Core gameplay target
 - [ ] Replace the island-first experience with a polished residential neighborhood and a fully usable shared home as the first playable lot.
 - [ ] Use a readable elevated/isometric-style camera with smooth zoom and rotation; prioritize clear navigation over cinematic free-roam controls.
