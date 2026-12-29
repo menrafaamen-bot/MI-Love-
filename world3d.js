@@ -150,6 +150,15 @@ function addFlower(x, z, color) {
   scene.add(bloom);
 }
 
+function terrainHeightAt(x,z){
+  const r=Math.sqrt((x/7.8)**2+(z/6.9)**2);
+  const smoothstep=(a,b,value)=>{const t=THREE.MathUtils.clamp((value-a)/(b-a),0,1);return t*t*(3-2*t)};
+  const edge=1-smoothstep(0.72,1.06,r);
+  const hills=0.65*Math.exp(-((x-3.1)**2/13+(z+2.8)**2/10))+0.48*Math.exp(-((x+3.7)**2/11+(z-2.7)**2/9));
+  const waves=0.10*Math.sin(x*0.8+z*0.24)+0.08*Math.cos(z*0.74-x*0.31)+0.045*Math.sin(x*1.7)*Math.cos(z*1.3);
+  return -0.35+edge*(0.27+hills+waves);
+}
+
 function buildIsland() {
   // MI Mediterranean Cove — a complete self-contained scene, no external asset fetches.
   scene.background = new THREE.Color("#a9d0dc");
@@ -173,13 +182,7 @@ function buildIsland() {
   const randSeed=(n)=>{let x=(n*1664525+1013904223)>>>0;return ()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}};
   const rand=randSeed(92);
   const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-  const heightAt=(x,z)=>{
-    const r=Math.sqrt((x/7.8)**2+(z/6.9)**2);
-    const edge=1-smooth(0.72,1.06,r);
-    const hills=0.65*Math.exp(-((x-3.1)**2/13+(z+2.8)**2/10))+0.48*Math.exp(-((x+3.7)**2/11+(z-2.7)**2/9));
-    const waves=0.10*Math.sin(x*0.8+z*0.24)+0.08*Math.cos(z*0.74-x*0.31)+0.045*Math.sin(x*1.7)*Math.cos(z*1.3);
-    return -0.35+edge*(0.27+hills+waves);
-  };
+  const heightAt=terrainHeightAt;
   const sandMat=new THREE.MeshStandardMaterial({color:"#d8c19a",roughness:0.96});
   const grassMat=new THREE.MeshStandardMaterial({color:"#667d53",roughness:1});
   const cliffMat=new THREE.MeshStandardMaterial({color:"#88745d",roughness:1});
@@ -420,7 +423,7 @@ async function loadPartner(url, label, x, color) {
     makeMaterialCopies(root);
     fitModel(root);
     // Keep both partners in the open foreground, clear of the villa and pergola.
-    root.position.set(x * 1.18, heightAt(x * 1.18, 5.05) + 0.08, 5.05);
+    root.position.set(x * 1.18, terrainHeightAt(x * 1.18, 5.05) + 0.08, 5.05);
     root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
@@ -535,7 +538,18 @@ export async function initMIWorld(element) {
     return true;
   } catch (error) {
     console.error("MI world initialization failed", error);
-    if (host) host.textContent = "تعذر تشغيل العالم ثلاثي الأبعاد. حاول تحديث الصفحة.";
+    const reason = error?.message || error?.name || String(error);
+    if (host) {
+      host.replaceChildren();
+      const panel = document.createElement("div");
+      panel.textContent = "تعذر تشغيل العالم ثلاثي الأبعاد: " + reason;
+      Object.assign(panel.style, {
+        padding: "18px", color: "#fff", background: "#762b43",
+        borderRadius: "14px", fontSize: "14px", lineHeight: "1.6",
+        direction: "rtl", textAlign: "right", overflowWrap: "anywhere"
+      });
+      host.appendChild(panel);
+    }
     initialized = false;
     return false;
   }
